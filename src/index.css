@@ -1,0 +1,51 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, sans-serif;
+  color: #1f2430;
+  background: #eef0f4;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 240px 1fr 360px;
+  grid-template-rows: 48px 1fr 1fr;
+  grid-template-areas:
+    'toolbelt toolbelt toolbelt'
+    'inventory workbench world-view'
+    'inventory workbench tinker';
+  gap: 8px;
+  height: 100vh;
+  padding: 8px;
+}
+
+.toolbelt,
+.panel {
+  padding: 12px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.toolbelt {
+  grid-area: toolbelt;
+  font-weight: 600;
+}
+
+.inventory {
+  grid-area: inventory;
+}
+
+.workbench {
+  grid-area: workbench;
+}
+
+.world-view {
+  grid-area: world-view;
+}
+
+.tinker {
+  grid-area: tinker;
+}
