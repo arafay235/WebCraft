@@ -1,17 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import logo from './assets/logo.png'
 import title from './assets/title.png'
 import Outline from './editor/Outline'
+import Preview from './editor/Preview'
 import { projectStore, startAutosave, useProject } from './editor/store'
-import { nestNode } from './editor/store/tree'
-import RenderNode from './runtime/RenderNode'
+import { historyShortcut } from './runtime/protocol'
 
 export default function App() {
-  const nodes = useProject((state) => state.doc.nodes)
   const rootId = useProject((state) => state.doc.pages[0].rootId)
   const canUndo = useProject((state) => state.past.length > 0)
   const canRedo = useProject((state) => state.future.length > 0)
-  const root = useMemo(() => nestNode(nodes, rootId), [nodes, rootId])
   const [saveFailed, setSaveFailed] = useState(false)
   const { undo, redo } = projectStore.getState()
 
@@ -19,13 +17,10 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
-      const key = event.key.toLowerCase()
-      if (key !== 'z' && key !== 'y') return
+      const direction = historyShortcut(event)
+      if (!direction) return
       event.preventDefault()
-      const { undo, redo } = projectStore.getState()
-      if (key === 'y' || event.shiftKey) redo()
-      else undo()
+      projectStore.getState()[direction]()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -61,9 +56,7 @@ export default function App() {
       </main>
       <section className="panel world-view" aria-label="World view">
         <h2>World view</h2>
-        <div className="page">
-          <RenderNode node={root} />
-        </div>
+        <Preview />
       </section>
       <section className="panel tinker">
         <h2>Tinker panel</h2>

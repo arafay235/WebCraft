@@ -1,0 +1,33 @@
+/* The learner's page: neutral colours, whatever the editor wears. */
+body {
+  margin: 0;
+  padding: 21px;
+  font-family: Inter, system-ui, sans-serif;
+  line-height: 1.618;
+  color: #1f2430;
+  background: #fff;
+}
+
+/* Editor aids only: outlines take no space, so the layout is unchanged. */
+[data-node-id] {
+  cursor: pointer;
+}
+
+[data-node-id]:where(:hover:not(:has([data-node-id]:hover))) {
+  outline: 1px dashed #1f8f8e;
+  outline-offset: 2px;
+}
+
+[data-node-id][data-selected] {
+  outline: 2px solid #b8860b;
+  outline-offset: 2px;
+}
+
+.broken-block {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 13px;
+  color: #a40e26;
+  border: 1px solid #a40e26;
+  border-radius: 4px;
+}

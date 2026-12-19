@@ -10,6 +10,9 @@ export interface ProjectState {
   doc: FlatProject
   past: FlatProject[]
   future: FlatProject[]
+  /** The block picked in the editor. Not saved, and not part of undo. */
+  selectedId: string | null
+  select: (id: string) => void
   dispatch: (action: Action) => void
   undo: () => void
   redo: () => void
@@ -22,6 +25,8 @@ export function createProjectStore(initial: FlatProject, now = Date.now) {
     doc: initial,
     past: [],
     future: [],
+    selectedId: null,
+    select: (id) => set({ selectedId: id }),
     dispatch: (action) => {
       const { doc, past } = get()
       const next = applyAction(doc, action)

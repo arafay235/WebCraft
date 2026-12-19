@@ -119,11 +119,17 @@ body {
   grid-area: tinker;
 }
 
-/* The learner's own page keeps neutral colours, whatever the editor wears. */
-.page {
-  padding: var(--space-l);
+.world-view {
+  display: flex;
+  flex-direction: column;
+}
+
+.preview-frame {
+  flex: 1;
+  width: 100%;
+  min-height: 200px;
+  border: 0;
   border-radius: 8px;
-  color: #1f2430;
   background: #fff;
   color-scheme: light;
 }
@@ -176,8 +182,14 @@ input:focus-visible {
   margin-bottom: var(--space-s);
 }
 
-.outline-name {
+.workbench .outline-name {
   min-width: 5em;
+  text-align: left;
+  border-color: transparent;
+}
+
+.workbench .outline-name[aria-pressed='true'] {
+  border-color: var(--gold-400);
 }
 
 .workbench .outline-row input {

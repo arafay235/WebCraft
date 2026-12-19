@@ -9,10 +9,11 @@ export default function Outline({ id }: { id: string }) {
   const siblings = useProject((state) =>
     node.parentId ? state.doc.nodes[node.parentId].childIds : null,
   )
+  const selected = useProject((state) => state.selectedId === id)
   const block = getBlock(node.type)
   if (!block) return <p role="alert">Unknown block: {node.type}</p>
 
-  const { dispatch } = projectStore.getState()
+  const { dispatch, select } = projectStore.getState()
   const index = siblings?.indexOf(id) ?? 0
   const move = (to: number) => {
     if (node.parentId) {
@@ -23,13 +24,18 @@ export default function Outline({ id }: { id: string }) {
   return (
     <div className="outline-node">
       <div className="outline-row">
-        <span className="outline-name">
+        <button
+          className="outline-name"
+          aria-pressed={selected}
+          onClick={() => select(id)}
+        >
           <span aria-hidden="true">{block.icon}</span> {block.name}
-        </span>
+        </button>
         {node.type === 'Text' && (
           <input
             aria-label="Text"
             value={String(resolveProps(block, node.props).text)}
+            onFocus={() => select(id)}
             onChange={(event) =>
               dispatch({
                 type: 'setProp',
