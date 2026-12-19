@@ -221,3 +221,141 @@ input:focus-visible {
     min-height: 100vh;
   }
 }
+
+.workbench-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-s);
+}
+
+.workbench-head h2 {
+  margin-right: auto;
+}
+
+.workbench .view-tab[aria-pressed='true'],
+.workbench .block-head button[aria-pressed='true'] {
+  border-color: var(--gold-400);
+}
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+}
+
+.tile,
+.ghost-name {
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: var(--navy-900);
+  border: 1px solid var(--teal-500);
+  border-radius: 5px;
+  padding: var(--space-s) var(--space-m);
+}
+
+.tile {
+  cursor: grab;
+  touch-action: none;
+}
+
+.block {
+  padding: var(--space-s);
+  background: var(--navy-700);
+  border: 2px solid var(--teal-500);
+  border-radius: 8px;
+}
+
+.block.is-selected {
+  border-color: var(--gold-400);
+}
+
+.block.is-dragged {
+  opacity: 0.45;
+}
+
+.block-head {
+  display: flex;
+  border-radius: 5px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.block-head button {
+  border-color: transparent;
+}
+
+.block input {
+  width: 100%;
+  margin-top: var(--space-s);
+}
+
+/* Gaps keep their size during a drag, so nothing jumps under the pointer. */
+.gap {
+  position: relative;
+  height: var(--space-m);
+}
+
+.gap::after {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  border-radius: 3px;
+}
+
+/* The end gap is roomier: it is how blocks get added to a container. */
+.slots > .gap:last-child {
+  height: var(--space-l);
+}
+
+.slots {
+  padding-left: var(--space-m);
+}
+
+.gap.is-over::after {
+  inset: 2px 0;
+  background: var(--teal-300);
+}
+
+.gap.is-invalid::after,
+.block-head.is-invalid,
+.bin.is-invalid {
+  background: #b3364a;
+}
+
+.block-head.is-over {
+  outline: 2px dashed var(--teal-300);
+}
+
+.bin {
+  margin-top: var(--space-l);
+  padding: var(--space-m);
+  text-align: center;
+  font-size: var(--text-s);
+  border: 2px dashed var(--navy-700);
+  border-radius: 8px;
+}
+
+.bin.is-over {
+  border-color: var(--gold-400);
+}
+
+/* As wide as what was picked up, so it stays under the pointer. */
+.ghost {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  min-width: 14em;
+  opacity: 0.9;
+  cursor: grabbing;
+}
+
+.hint {
+  padding: 4px var(--space-s);
+  font-size: var(--text-s);
+  color: #fff;
+  background: #b3364a;
+  border-radius: 5px;
+}

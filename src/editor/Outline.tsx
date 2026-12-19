@@ -1,9 +1,7 @@
-import { getBlock, resolveProps } from '../blocks/registry'
+import { blockTypes, getBlock, resolveProps } from '../blocks/registry'
 import { projectStore, useProject } from './store'
 
-const ADDABLE = ['Row', 'Text', 'Image']
-
-/** A plain list of the blocks, for editing until drag and drop arrives (step 5). */
+/** A plain list of the blocks, a second way to edit besides drag and drop. */
 export default function Outline({ id }: { id: string }) {
   const node = useProject((state) => state.doc.nodes[id])
   const siblings = useProject((state) =>
@@ -77,7 +75,7 @@ export default function Outline({ id }: { id: string }) {
             <Outline key={childId} id={childId} />
           ))}
           <div className="outline-add">
-            {ADDABLE.map((blockType) => (
+            {blockTypes.map((blockType) => (
               <button
                 key={blockType}
                 onClick={() =>

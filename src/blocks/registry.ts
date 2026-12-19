@@ -8,6 +8,8 @@ const blocks = new Map(
   [rowBlock, textBlock, imageBlock].map((block) => [block.id, block]),
 )
 
+export const blockTypes = [...blocks.keys()]
+
 export function getBlock(type: string): BlockDefinition | undefined {
   return blocks.get(type)
 }

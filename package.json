@@ -14,6 +14,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@dnd-kit/collision": "^0.5.4",
+    "@dnd-kit/dom": "^0.5.4",
+    "@dnd-kit/react": "^0.5.4",
     "immer": "^11.2.15",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

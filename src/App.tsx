@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import logo from './assets/logo.png'
 import title from './assets/title.png'
-import Outline from './editor/Outline'
+import DragArea from './editor/dnd/DragArea'
+import Palette from './editor/dnd/Palette'
 import Preview from './editor/Preview'
+import Workbench from './editor/Workbench'
 import { projectStore, startAutosave, useProject } from './editor/store'
 import { historyShortcut } from './runtime/protocol'
 
 export default function App() {
-  const rootId = useProject((state) => state.doc.pages[0].rootId)
   const canUndo = useProject((state) => state.past.length > 0)
   const canRedo = useProject((state) => state.future.length > 0)
   const [saveFailed, setSaveFailed] = useState(false)
@@ -47,13 +48,13 @@ export default function App() {
           </button>
         </div>
       </header>
-      <aside className="panel inventory">
-        <h2>Inventory</h2>
-      </aside>
-      <main className="panel workbench">
-        <h2>Workbench</h2>
-        <Outline id={rootId} />
-      </main>
+      <DragArea>
+        <aside className="panel inventory">
+          <h2>Inventory</h2>
+          <Palette />
+        </aside>
+        <Workbench />
+      </DragArea>
       <section className="panel world-view" aria-label="World view">
         <h2>World view</h2>
         <Preview />
