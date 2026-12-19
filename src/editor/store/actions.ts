@@ -14,6 +14,8 @@ export type Action =
   /** `index` is the position in the new parent once the node has left the old one. */
   | { type: 'move'; id: string; parentId: string; index: number }
   | { type: 'delete'; id: string }
+  /** Puts a copy right after the block. `prefix` keeps the new ids unique. */
+  | { type: 'duplicate'; id: string; prefix: string }
   | { type: 'setProp'; id: string; name: string; value: PropValue }
 
 function canHold(doc: FlatProject, parentId: string, blockType: string) {
@@ -73,6 +75,25 @@ export function applyAction(doc: FlatProject, action: Action): FlatProject {
           delete draft.nodes[id]
         }
         remove(node.id)
+        return
+      }
+      case 'duplicate': {
+        const node = doc.nodes[action.id]
+        if (!node?.parentId || doc.nodes[action.prefix + node.id]) return
+        const copy = (id: string, parentId: string): string => {
+          const original = doc.nodes[id]
+          const copyId = action.prefix + id
+          draft.nodes[copyId] = {
+            ...original,
+            id: copyId,
+            parentId,
+            childIds: original.childIds.map((child) => copy(child, copyId)),
+          }
+          return copyId
+        }
+        const siblings = draft.nodes[node.parentId].childIds
+        const at = siblings.indexOf(node.id) + 1
+        siblings.splice(at, 0, copy(node.id, node.parentId))
         return
       }
       case 'setProp': {

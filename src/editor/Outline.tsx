@@ -1,4 +1,4 @@
-import { blockTypes, getBlock, resolveProps } from '../blocks/registry'
+import { blockTypes, getBlock } from '../blocks/registry'
 import { projectStore, useProject } from './store'
 
 /** A plain list of the blocks, a second way to edit besides drag and drop. */
@@ -29,21 +29,6 @@ export default function Outline({ id }: { id: string }) {
         >
           <span aria-hidden="true">{block.icon}</span> {block.name}
         </button>
-        {node.type === 'Text' && (
-          <input
-            aria-label="Text"
-            value={String(resolveProps(block, node.props).text)}
-            onFocus={() => select(id)}
-            onChange={(event) =>
-              dispatch({
-                type: 'setProp',
-                id,
-                name: 'text',
-                value: event.target.value,
-              })
-            }
-          />
-        )}
         {siblings && (
           <span className="outline-tools">
             <button

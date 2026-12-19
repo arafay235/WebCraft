@@ -43,14 +43,18 @@ describe('actions', () => {
     expect(children('n1')).toEqual(['n2', 'r'])
     expect(children('r')).toEqual(['n3'])
     dispatch({ type: 'delete', id: 'r' })
-    expect(Object.keys(store.getState().doc.nodes).sort()).toEqual(['n1', 'n2'])
+    expect(Object.keys(store.getState().doc.nodes).sort()).toEqual([
+      'n0',
+      'n1',
+      'n2',
+    ])
   })
 
   it('ignores actions that are not allowed', () => {
     const { dispatch, store } = setup()
     dispatch({ type: 'add', id: 'r', blockType: 'Row', parentId: 'n1' })
     const before = store.getState().doc
-    dispatch({ type: 'delete', id: 'n1' })
+    dispatch({ type: 'delete', id: 'n0' })
     dispatch({ type: 'add', id: 'x', blockType: 'Text', parentId: 'n3' })
     dispatch({ type: 'move', id: 'r', parentId: 'r', index: 0 })
     dispatch({ type: 'setProp', id: 'n1', name: 'gap', value: 'wide' })

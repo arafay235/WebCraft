@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bin, Block } from './dnd/Canvas'
+import { Bin, Block, PageEnd } from './dnd/Canvas'
 import Outline from './Outline'
 import { useProject } from './store'
 
@@ -25,6 +25,7 @@ export default function Workbench() {
       {view === 'blocks' ? (
         <>
           <Block id={rootId} />
+          <PageEnd rootId={rootId} />
           <Bin />
         </>
       ) : (

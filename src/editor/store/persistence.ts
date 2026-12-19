@@ -36,13 +36,26 @@ function isProject(value: unknown): value is Project {
   )
 }
 
+// Pages saved before the Page block had a single block as their root.
+function withPageRoots(project: Project): Project {
+  return {
+    ...project,
+    pages: project.pages.map((page) => {
+      if (page.root.type === 'Page') return page
+      const id = `${page.id}-page`
+      const root = { id, type: 'Page', props: {}, children: [page.root] }
+      return { ...page, root }
+    }),
+  }
+}
+
 export function loadProject(storage: Store, fallback: Project): FlatProject {
   let raw: string | null = null
   try {
     raw = storage.getItem(STORAGE_KEY)
     if (raw !== null) {
       const saved: unknown = JSON.parse(raw)
-      if (isProject(saved)) return flatten(saved)
+      if (isProject(saved)) return flatten(withPageRoots(saved))
     }
   } catch {
     // Unreadable storage falls through to the backup below.

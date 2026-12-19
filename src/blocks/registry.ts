@@ -1,14 +1,19 @@
 import type { BlockDefinition } from '../types/block'
 import type { Props } from '../types/project'
 import { imageBlock } from './image'
+import { pageBlock } from './page'
 import { rowBlock } from './row'
 import { textBlock } from './text'
 
 const blocks = new Map(
-  [rowBlock, textBlock, imageBlock].map((block) => [block.id, block]),
+  [pageBlock, rowBlock, textBlock, imageBlock].map((block) => [
+    block.id,
+    block,
+  ]),
 )
 
-export const blockTypes = [...blocks.keys()]
+/** The blocks a learner can add. A Page is only ever the root. */
+export const blockTypes = [...blocks.keys()].filter((id) => id !== 'Page')
 
 export function getBlock(type: string): BlockDefinition | undefined {
   return blocks.get(type)

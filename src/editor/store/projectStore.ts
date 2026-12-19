@@ -13,6 +13,8 @@ export interface ProjectState {
   /** The block picked in the editor. Not saved, and not part of undo. */
   selectedId: string | null
   select: (id: string) => void
+  duplicate: (id: string) => void
+  remove: (id: string) => void
   dispatch: (action: Action) => void
   undo: () => void
   redo: () => void
@@ -27,6 +29,12 @@ export function createProjectStore(initial: FlatProject, now = Date.now) {
     future: [],
     selectedId: null,
     select: (id) => set({ selectedId: id }),
+    duplicate: (id) => {
+      const prefix = `${crypto.randomUUID().slice(0, 8)}-`
+      get().dispatch({ type: 'duplicate', id, prefix })
+      if (get().doc.nodes[prefix + id]) set({ selectedId: prefix + id })
+    },
+    remove: (id) => get().dispatch({ type: 'delete', id }),
     dispatch: (action) => {
       const { doc, past } = get()
       const next = applyAction(doc, action)

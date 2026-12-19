@@ -285,9 +285,20 @@ input:focus-visible {
   border-color: transparent;
 }
 
-.block input {
-  width: 100%;
-  margin-top: var(--space-s);
+.summary {
+  margin: 4px var(--space-s) 0;
+  overflow: hidden;
+  font-size: var(--text-s);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.8;
+}
+
+.thumbnail {
+  display: block;
+  max-height: 55px;
+  max-width: 100%;
+  margin: 4px var(--space-s) 0;
 }
 
 /* Gaps keep their size during a drag, so nothing jumps under the pointer. */
@@ -358,4 +369,114 @@ input:focus-visible {
   color: #fff;
   background: #b3364a;
   border-radius: 5px;
+}
+
+.page-end {
+  margin-top: var(--space-m);
+  padding: var(--space-l);
+  text-align: center;
+  font-size: var(--text-s);
+  border: 2px dashed var(--teal-500);
+  border-radius: 8px;
+}
+
+.page-end.is-over {
+  background: var(--navy-700);
+  border-color: var(--teal-300);
+}
+
+.page-end.is-invalid {
+  background: #b3364a;
+}
+
+.note {
+  margin: var(--space-s) 0 0;
+  font-size: var(--text-s);
+  opacity: 0.75;
+}
+
+.tinker button,
+.tinker input,
+.tinker select {
+  font: inherit;
+  font-size: var(--text-s);
+  color: var(--ink);
+  background: var(--navy-900);
+  border: 1px solid var(--teal-500);
+  border-radius: 5px;
+  padding: 3px var(--space-s);
+}
+
+.tinker button {
+  min-width: 34px;
+  cursor: pointer;
+}
+
+.tinker button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tinker button[aria-pressed='true'] {
+  color: var(--navy-900);
+  background: var(--gold-400);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.tinker-head strong {
+  margin-right: auto;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: var(--space-m);
+  font-size: var(--text-s);
+}
+
+.field-error {
+  margin: var(--space-s) 0 0;
+  font-size: var(--text-s);
+  color: #ff9aa8;
+}
+
+.rich-text {
+  margin-top: var(--space-m);
+}
+
+.mark-bold {
+  font-weight: 700;
+}
+
+.mark-italic {
+  font-style: italic;
+}
+
+.mark-underline {
+  text-decoration: underline;
+}
+
+.rich-text .ProseMirror {
+  min-height: 89px;
+  margin-top: var(--space-s);
+  padding: var(--space-s) var(--space-m);
+  white-space: pre-wrap;
+  background: var(--navy-900);
+  border: 1px solid var(--teal-500);
+  border-radius: 5px;
+}
+
+.rich-text .ProseMirror p {
+  margin: 0 0 var(--space-s);
+}
+
+.rich-text .ProseMirror a {
+  color: var(--teal-300);
 }

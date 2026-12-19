@@ -9,20 +9,27 @@ export const sampleProject: Project = {
     {
       id: 'home',
       root: {
-        id: 'n1',
-        type: 'Row',
-        props: { gap: 16 },
+        id: 'n0',
+        type: 'Page',
+        props: {},
         children: [
           {
-            id: 'n2',
-            type: 'Image',
-            props: {
-              src: `${import.meta.env.BASE_URL}favicon.png`,
-              alt: 'Sample picture',
-              width: 64,
-            },
+            id: 'n1',
+            type: 'Row',
+            props: { gap: 16 },
+            children: [
+              {
+                id: 'n2',
+                type: 'Image',
+                props: {
+                  src: `${import.meta.env.BASE_URL}favicon.png`,
+                  alt: 'Sample picture',
+                  width: 64,
+                },
+              },
+              { id: 'n3', type: 'Text', props: { text: 'Hello, world' } },
+            ],
           },
-          { id: 'n3', type: 'Text', props: { text: 'Hello, world' } },
         ],
       },
     },

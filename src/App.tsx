@@ -4,6 +4,7 @@ import title from './assets/title.png'
 import DragArea from './editor/dnd/DragArea'
 import Palette from './editor/dnd/Palette'
 import Preview from './editor/Preview'
+import Tinker from './editor/Tinker'
 import Workbench from './editor/Workbench'
 import { projectStore, startAutosave, useProject } from './editor/store'
 import { historyShortcut } from './runtime/protocol'
@@ -59,9 +60,7 @@ export default function App() {
         <h2>World view</h2>
         <Preview />
       </section>
-      <section className="panel tinker">
-        <h2>Tinker panel</h2>
-      </section>
+      <Tinker />
     </div>
   )
 }

@@ -5,6 +5,8 @@ export type BlockCategory = 'layout' | 'text' | 'media'
 
 export type PropSpec =
   | { type: 'text'; label: string; default: string }
+  | { type: 'richtext'; label: string; default: string }
+  | { type: 'color'; label: string; default: string }
   | { type: 'number'; label: string; default: number }
   | { type: 'select'; label: string; options: string[]; default: string }
 

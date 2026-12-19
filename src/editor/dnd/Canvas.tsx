@@ -1,6 +1,7 @@
 import { pointerIntersection } from '@dnd-kit/collision'
 import { useDraggable, useDroppable, useDragOperation } from '@dnd-kit/react'
 import { Fragment } from 'react'
+import { readParagraphs } from '../../blocks/richText'
 import { getBlock, resolveProps } from '../../blocks/registry'
 import { projectStore, useProject } from '../store'
 import { dropProblem, type Drop, type Payload } from './rules'
@@ -61,8 +62,16 @@ export function Block({ id }: { id: string }) {
   const block = getBlock(node.type)
   if (!block) return <p role="alert">Unknown block: {node.type}</p>
 
-  const { dispatch, select } = projectStore.getState()
+  const { select } = projectStore.getState()
   const isContainer = block.accepts.length > 0
+  const props = resolveProps(block, node.props)
+  const words =
+    node.type === 'Text'
+      ? readParagraphs(String(props.content), String(props.text))
+          .flat()
+          .map((piece) => (piece === 'break' ? ' ' : piece.text))
+          .join(' ')
+      : ''
 
   return (
     <div
@@ -83,21 +92,10 @@ export function Block({ id }: { id: string }) {
           <span aria-hidden="true">{block.icon}</span> {block.name}
         </button>
       </div>
-      {node.type === 'Text' && (
-        <input
-          aria-label="Text"
-          value={String(resolveProps(block, node.props).text)}
-          onFocus={() => select(id)}
-          onChange={(event) =>
-            dispatch({
-              type: 'setProp',
-              id,
-              name: 'text',
-              value: event.target.value,
-            })
-          }
-        />
-      )}
+      {node.type === 'Text' && <p className="summary">{words}</p>}
+      {node.type === 'Image' && node.props.src ? (
+        <img className="thumbnail" src={String(node.props.src)} alt="" />
+      ) : null}
       {isContainer && (
         <div className="slots">
           {node.childIds.map((childId, index) => (
@@ -113,11 +111,33 @@ export function Block({ id }: { id: string }) {
   )
 }
 
+/** A roomy target below the page, for adding to the end of it. */
+export function PageEnd({ rootId }: { rootId: string }) {
+  const count = useProject((state) => state.doc.nodes[rootId].childIds.length)
+  const { ref, state } = useZone('page-end', {
+    kind: 'slot',
+    parentId: rootId,
+    index: count,
+  })
+  return (
+    <div ref={ref} className={`page-end${state}`}>
+      + Drop a block here to add it at the bottom of the page
+    </div>
+  )
+}
+
 export function Bin() {
   const { ref, state } = useZone('bin', { kind: 'bin' })
+  // Only a block that is already on the page can be thrown away.
+  const { source } = useDragOperation()
+  const payload = source?.data.payload as Payload | undefined
   return (
-    <div ref={ref} className={`bin${state}`}>
-      🗑 Drag a block here to delete it
+    <div
+      ref={ref}
+      className={`bin${state}`}
+      style={{ visibility: payload?.kind === 'move' ? 'visible' : 'hidden' }}
+    >
+      🗑 Drop here to delete
     </div>
   )
 }

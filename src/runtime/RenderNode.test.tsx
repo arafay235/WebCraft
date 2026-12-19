@@ -10,7 +10,7 @@ describe('RenderNode', () => {
       <RenderNode node={sampleProject.pages[0].root} selectedId="n3" />,
     )
     expect(html).toContain('data-node-id="n1"')
-    expect(html).toContain('<p data-node-id="n3" data-selected="true">')
+    expect(html).toContain('data-node-id="n3" data-selected="true"')
     expect(html.match(/data-selected/g)).toHaveLength(1)
   })
 })
