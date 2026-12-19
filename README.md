@@ -9,4 +9,4 @@ npm install
 npm run dev
 ```
 
-Other scripts: `npm run build`, `npm run lint`, `npm run format`.
+Other scripts: `npm run build`, `npm test`, `npm run lint`, `npm run format`.

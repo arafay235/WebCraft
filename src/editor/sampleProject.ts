@@ -1,6 +1,6 @@
 import type { Project } from '../types/project'
 
-/** Hard-coded tree shown until the project store exists. */
+/** The starting project, used when nothing has been saved yet. */
 export const sampleProject: Project = {
   version: 1,
   name: 'My first site',
@@ -17,7 +17,7 @@ export const sampleProject: Project = {
             id: 'n2',
             type: 'Image',
             props: {
-              src: `${import.meta.env.BASE_URL}favicon.svg`,
+              src: `${import.meta.env.BASE_URL}favicon.png`,
               alt: 'Sample picture',
               width: 64,
             },

@@ -1,3 +1,29 @@
+/*
+ * Colours come from the logo. Navy covers the large surfaces, teal is the
+ * second colour and gold the smallest accent (about 61.8 / 23.6 / 14.6).
+ * Type steps by the square root of the golden ratio (1.272), spacing follows
+ * the Fibonacci numbers, and the columns are split by 1.618.
+ */
+:root {
+  --navy-900: #081026;
+  --navy-800: #101d3a;
+  --navy-700: #1a2c52;
+  --teal-500: #3fc1c0;
+  --teal-300: #9ae9df;
+  --gold-400: #e9c563;
+  --ink: #e8f4f6;
+
+  --text-s: 0.786rem;
+  --text-m: 1rem;
+  --text-l: 1.272rem;
+
+  --space-s: 8px;
+  --space-m: 13px;
+  --space-l: 21px;
+
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -5,33 +31,76 @@
 body {
   margin: 0;
   font-family: Inter, system-ui, sans-serif;
-  color: #1f2430;
-  background: #eef0f4;
+  line-height: 1.618;
+  color: var(--ink);
+  background: var(--navy-900);
 }
 
 .shell {
   display: grid;
-  grid-template-columns: 240px 1fr 360px;
-  grid-template-rows: 48px 1fr 1fr;
+  /* Inventory 23.6%, workbench 38.2%, preview and tinker 38.2%. */
+  grid-template-columns: minmax(0, 0.618fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: 55px minmax(0, 1.618fr) minmax(0, 1fr);
   grid-template-areas:
     'toolbelt toolbelt toolbelt'
     'inventory workbench world-view'
     'inventory workbench tinker';
-  gap: 8px;
+  gap: var(--space-s);
   height: 100vh;
-  padding: 8px;
+  padding: var(--space-s);
 }
 
 .toolbelt,
 .panel {
-  padding: 12px;
+  border: 1px solid var(--navy-700);
   border-radius: 8px;
-  background: #fff;
+  background: var(--navy-800);
 }
 
 .toolbelt {
   grid-area: toolbelt;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  padding: 0 var(--space-m);
+  border-bottom: 2px solid var(--gold-400);
+}
+
+.toolbelt h1 {
+  display: flex;
+  margin: 0;
+}
+
+.logo {
+  height: 42px;
+}
+
+.title {
+  height: 34px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.save-warning {
+  color: var(--gold-400);
+  font-size: var(--text-s);
+}
+
+.history {
+  display: flex;
+  gap: var(--space-s);
+  margin-left: auto;
+}
+
+.panel {
+  padding: var(--space-m);
+  overflow: auto;
+}
+
+.panel h2 {
+  margin: 0 0 var(--space-m);
+  font-size: var(--text-l);
+  color: var(--teal-300);
 }
 
 .inventory {
@@ -48,4 +117,95 @@ body {
 
 .tinker {
   grid-area: tinker;
+}
+
+/* The learner's own page keeps neutral colours, whatever the editor wears. */
+.page {
+  padding: var(--space-l);
+  border-radius: 8px;
+  color: #1f2430;
+  background: #fff;
+  color-scheme: light;
+}
+
+.toolbelt button,
+.workbench button,
+.workbench input {
+  font: inherit;
+  font-size: var(--text-s);
+  color: var(--ink);
+  background: var(--navy-900);
+  border: 1px solid var(--teal-500);
+  border-radius: 5px;
+  padding: 3px var(--space-s);
+}
+
+.toolbelt button,
+.workbench button {
+  cursor: pointer;
+}
+
+.toolbelt button:hover:enabled,
+.workbench button:hover:enabled {
+  color: var(--navy-900);
+  background: var(--teal-500);
+}
+
+.toolbelt button:disabled,
+.workbench button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--gold-400);
+  outline-offset: 2px;
+}
+
+.outline-row,
+.outline-add,
+.outline-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+
+.outline-node {
+  margin-bottom: var(--space-s);
+}
+
+.outline-name {
+  min-width: 5em;
+}
+
+.workbench .outline-row input {
+  flex: 1;
+  min-width: 8em;
+}
+
+.outline-tools {
+  margin-left: auto;
+}
+
+.outline-children {
+  margin-top: var(--space-s);
+  padding-left: var(--space-m);
+  border-left: 2px solid var(--teal-500);
+}
+
+@media (max-width: 800px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 55px;
+    grid-template-areas:
+      'toolbelt'
+      'world-view'
+      'workbench'
+      'inventory'
+      'tinker';
+    height: auto;
+    min-height: 100vh;
+  }
 }
