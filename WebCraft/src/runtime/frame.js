@@ -5,6 +5,7 @@ function runtime(defs, bind) {
   let ctx,
     project,
     selection,
+    follow,
     wasFull = false;
   // On phones the preview may still be hidden when a page is selected.
   const menuSize = new ResizeObserver((entries) => {
@@ -48,7 +49,23 @@ function runtime(defs, bind) {
   }
   function highlight() {
     mark("active", selection);
+    if (follow) revealSelected();
   }
+  // The phone inspector shares a smaller viewport with the fields. Scroll
+  // only inside this frame and only when the edited block is out of view.
+  function revealSelected() {
+    if (!follow || !innerHeight) return;
+    const active = document.querySelector(".active");
+    if (!active) return;
+    const { top, bottom, height } = active.getBoundingClientRect();
+    if (height >= innerHeight) {
+      if (top > 0 || bottom < 0) window.scrollBy(0, top);
+    } else if (top < 0 || bottom > innerHeight) {
+      window.scrollBy(0, top + (height - innerHeight) / 2);
+    }
+  }
+  window.addEventListener("resize", revealSelected);
+  document.addEventListener("load", revealSelected, true);
   function render(nodes, id, item) {
     const n = nodes[id];
     let el;
@@ -69,7 +86,7 @@ function runtime(defs, bind) {
         el.dataset.editable = "";
         el.title = selection === null ? "" : "Double-click to edit text";
         el.ondblclick = () => {
-          if (selection === null || el.isContentEditable) return;
+          if (selection === null || follow || el.isContentEditable) return;
           const original = p.text;
           el.contentEditable = "plaintext-only";
           el.focus();
@@ -191,6 +208,7 @@ function runtime(defs, bind) {
     if (!["update", "patch", "selection"].includes(data?.type)) return;
     if (!project && data.type !== "update") return;
     selection = data.selected;
+    follow = data.follow;
     const full = selection === null;
     const modeChanged = wasFull !== full;
     wasFull = full;

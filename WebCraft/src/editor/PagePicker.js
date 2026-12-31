@@ -51,7 +51,11 @@ export function PagePicker({ app, project, icon, adding }) {
   }, [adding]);
   useEffect(() => {
     if (mode) input.current?.select();
-  }, [mode]);
+    else if (open) {
+      const current = menu.current.querySelector('[aria-current="page"]');
+      current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [mode, open]);
   function tool(action, glyph, label) {
     return h(
       "button",
@@ -62,6 +66,7 @@ export function PagePicker({ app, project, icon, adding }) {
         onClick: () => start(action),
       },
       icon(glyph, 16),
+      h("span", { className: "pageActionLabel" }, label.replace(/ page$/, "")),
     );
   }
   function form() {

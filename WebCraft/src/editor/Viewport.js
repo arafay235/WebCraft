@@ -1,13 +1,11 @@
 import { createElement as h, useRef, useState, useLayoutEffect } from "react";
 import { frame } from "../runtime/frame.js";
 
-export function Viewport({ width }) {
+export function Viewport({ width, compact }) {
   const host = useRef();
   // Wait for a visible panel before starting the sandbox and loading its media.
   // Keep it mounted afterwards so changing tabs preserves interactive state.
-  const [mounted, mount] = useState(
-    () => window.matchMedia("(min-width: 760px)").matches,
-  );
+  const [mounted, mount] = useState(!compact);
   useLayoutEffect(() => {
     const panel = host.current,
       iframe = panel.firstChild;

@@ -54,6 +54,10 @@ const Blueprint = lazy(() =>
 // Share the preload condition with the rendered wordmark, including on rotation.
 const wordmark = document.getElementById("wordmark");
 const wide = window.matchMedia(wordmark.media);
+// Keep narrow phones and touch phones rotated to landscape in the same workspace.
+const phone = window.matchMedia(
+  "(max-width: 759px), (pointer: coarse) and (max-width: 960px) and (max-height: 520px)",
+);
 function watchWidth(notify) {
   wide.addEventListener("change", notify);
   return () => wide.removeEventListener("change", notify);
@@ -101,6 +105,9 @@ export function setup(createStore, produce) {
     device: 0,
     side: "inventory",
     pane: "canvas",
+    compact: phone.matches,
+    returnPane: "canvas",
+    propertiesOnly: false,
     focus: false,
     collapsed: false,
     full: false,
@@ -112,7 +119,13 @@ export function setup(createStore, produce) {
     ? "day"
     : "night";
   const dispatch = controller(store, produce, session);
-  const ui = (patch) => store.setState(patch);
+  const ui = (patch) => {
+    const { pane } = store.getState();
+    if (patch.pane === "edit" && pane !== "edit")
+      patch = { ...patch, returnPane: pane, propertiesOnly: false };
+    store.setState(patch);
+  };
+  phone.addEventListener("change", () => ui({ compact: phone.matches }));
 
   function markIssue(saveIssue) {
     ui({ saved: !saveIssue, saveIssue });
@@ -170,7 +183,8 @@ export function setup(createStore, produce) {
     closeMenus(e.target.closest(".menu")),
   );
   document.addEventListener("click", (e) => {
-    if (e.target.closest(".project .menu button")) closeMenus();
+    if (e.target.closest(".project .menu button, .actions .menu button"))
+      closeMenus();
   });
   function search() {
     ui({ side: "inventory", focus: false, pane: "blocks" });
@@ -200,7 +214,7 @@ export function setup(createStore, produce) {
   let timer, previewOpener;
   const preview = previewSender();
   function send(ready = false) {
-    const { project, selected, full } = store.getState();
+    const { project, selected, full, pane, compact } = store.getState();
     let shown = project.nodes[selected];
     while (
       shown.parent &&
@@ -212,9 +226,14 @@ export function setup(createStore, produce) {
       {
         ...preview(project, ready),
         selected: full ? null : shown.id,
+        follow: compact && pane === "edit" && !full,
       },
       "*",
     );
+  }
+  function siblings({ project, selected }) {
+    const item = project.nodes[selected];
+    return item.parent ? project.nodes[item.parent].children : null;
   }
   store.subscribe((state, prev) => {
     if (state.full !== prev.full) {
@@ -255,12 +274,16 @@ export function setup(createStore, produce) {
       state.selected !== prev.selected ||
       state.pane !== prev.pane ||
       state.side !== prev.side ||
+      (state.compact && siblings(state) !== siblings(prev)) ||
       state.focus !== prev.focus
     ) {
       document.querySelector(".props")?.scrollTo(0, 0);
       requestAnimationFrame(() => {
         const trail = document.querySelector(".trail");
         if (trail) trail.scrollLeft = trail.scrollWidth;
+        document
+          .querySelector('.categories [aria-pressed="true"]')
+          ?.scrollIntoView({ block: "nearest" });
         const list = document.querySelector(".outline"),
           picked = list?.querySelector(".picked");
         if (picked) {
@@ -281,13 +304,21 @@ export function setup(createStore, produce) {
           canvas.scrollLeft += rect.left - bounds.left - 12;
       });
     }
+    const inspectorChanged =
+      (state.compact && state.pane === "edit") !==
+      (prev.compact && prev.pane === "edit");
     if (
       state.project !== prev.project ||
       state.selected !== prev.selected ||
-      state.full !== prev.full
+      state.full !== prev.full ||
+      inspectorChanged
     ) {
       clearTimeout(timer);
-      if (state.full !== prev.full || state.project.root !== prev.project.root)
+      if (
+        state.full !== prev.full ||
+        state.project.root !== prev.project.root ||
+        inspectorChanged
+      )
         send();
       else timer = setTimeout(send, 35);
     }
@@ -328,9 +359,21 @@ export function setup(createStore, produce) {
       send(true);
     }
     if (e.data?.type === "exit") ui({ full: false });
-    if (e.data?.type === "select") closeMenus();
-    if (e.data?.type === "select" && !store.getState().full)
-      dispatch({ type: "select", value: e.data.id });
+    if (e.data?.type === "select" && !store.getState().full) {
+      closeMenus();
+      const { compact, pane, project } = store.getState();
+      const item = project.nodes[e.data.id];
+      if (!item || !belongs(project, item.id)) return;
+      dispatch({ type: "select", value: item.id });
+      // On phones, tap content in View to open its live properties. Keep
+      // the page background and interactive widgets free for browsing.
+      if (
+        compact &&
+        pane === "world" &&
+        !["Page", "Button", "Link", "Video", "EmbedMap"].includes(item.type)
+      )
+        ui({ pane: "edit", collapsed: false });
+    }
   });
   window.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || document.querySelector(".ghost")) return;
@@ -341,6 +384,8 @@ export function setup(createStore, produce) {
     }
     if (e.key === "Escape") {
       if (store.getState().full) ui({ full: false });
+      else if (store.getState().compact && store.getState().pane === "edit")
+        ui({ pane: store.getState().returnPane });
       else if (store.getState().code) ui({ code: false });
       else if (store.getState().focus) ui({ focus: false });
       else if (store.getState().quest !== null) ui({ quest: null });
@@ -462,6 +507,9 @@ export function view(h, Drag, Drop, app) {
     device,
     side,
     pane,
+    compact,
+    returnPane,
+    propertiesOnly,
     focus,
     collapsed,
     clipboard,
@@ -543,6 +591,8 @@ export function view(h, Drag, Drop, app) {
     .map((k) => nodes[k])
     .filter((x) => blocks[x.type].category === "Style");
   const owners = blocks[host.type].describe(host.props, modes).owners;
+  const rail = compact && quest === null;
+  const activeCategory = category || (rail ? "Layout" : "");
   const matches = Object.keys(blocks).filter((k) =>
     query.trim()
       ? (
@@ -556,12 +606,12 @@ export function view(h, Drag, Drop, app) {
         )
           .toLowerCase()
           .includes(query.trim().toLowerCase())
-      : blocks[k].category === category,
+      : blocks[k].category === activeCategory,
   );
 
   function insert(kind) {
     if (kind === "Page")
-      return ui({ addingPage: true, pane: "canvas", code: false });
+      return ui({ addingPage: true, pane: "canvas", code: false, query: "" });
     let target = host;
     if (kind === "MakeVariable") target = nodes[root];
     else if (kind === "SetVariable")
@@ -576,7 +626,8 @@ export function view(h, Drag, Drop, app) {
     const error = reason(project, undefined, target?.id, kind);
     if (error) return app.notice(error);
     dispatch({ type: "add", kind, parent: target.id });
-    if (quest === null) ui({ pane: "canvas", code: false });
+    if (quest === null)
+      ui({ pane: "canvas", code: false, ...(compact && { query: "" }) });
     else app.notice(blockName(kind) + " added");
   }
   function inventory(kind) {
@@ -588,23 +639,17 @@ export function view(h, Drag, Drop, app) {
       "tile " +
       b.category +
       (current?.kind === kind ? " goal" : "") +
-      (locked ? " locked" : "");
+      (locked ? " locked" : "") +
+      (kind === "Page" ? " newPage" : "");
+    const draggable = !compact && !locked && kind !== "Page";
+    const onClick = locked
+      ? () => app.notice("Complete the next quest or enable Free build.")
+      : () => insert(kind);
     return h(
-      locked || kind === "Page" ? "button" : Drag,
-      kind === "Page"
-        ? {
-            key: kind,
-            className: cls + " newPage",
-            onClick: () => insert(kind),
-          }
-        : locked
-          ? {
-              key: kind,
-              className: cls,
-              onClick: () =>
-                app.notice("Complete the next quest or enable Free build."),
-            }
-          : { key: kind, source: "+" + kind, cls, onClick: () => insert(kind) },
+      draggable ? Drag : "button",
+      draggable
+        ? { key: kind, source: "+" + kind, cls, onClick }
+        : { key: kind, className: cls, onClick },
       box(
         "badge",
         b.category === "Layout"
@@ -617,7 +662,11 @@ export function view(h, Drag, Drop, app) {
         h(
           "small",
           {},
-          locked ? "Level " + (1 + levels[b.category]) : b.category,
+          locked
+            ? "Level " + (1 + levels[b.category])
+            : rail
+              ? b.hint
+              : b.category,
         ),
       ),
       icon(locked ? "lock" : "plus", 14),
@@ -747,9 +796,33 @@ export function view(h, Drag, Drop, app) {
           cls: "gap" + (!item.children.length ? " empty" : ""),
         },
         !item.children.length
-          ? item.type === "WhenClicked"
-            ? "Drop Set Variable here"
-            : "Drop a block here"
+          ? [
+              h(
+                "span",
+                { key: "drop", className: "dropHint" },
+                item.type === "WhenClicked"
+                  ? "Drop Set Variable here"
+                  : "Drop a block here",
+              ),
+              h(
+                "button",
+                {
+                  key: "add",
+                  className: "addHere",
+                  onClick: () => {
+                    select(id);
+                    ui({
+                      pane: "blocks",
+                      side: "inventory",
+                      query: "",
+                      category: item.type === "WhenClicked" ? "State" : "Text",
+                    });
+                  },
+                },
+                icon("plus", 16),
+                item.type === "WhenClicked" ? "Add action" : "Add block",
+              ),
+            ]
           : h("span", { className: "snapLine", "aria-hidden": true }),
       );
     const gaps = prev
@@ -1111,7 +1184,9 @@ export function view(h, Drag, Drop, app) {
         h(
           "small",
           { className: "emptyList" },
-          "Use the bookmark in the workbench to save a block here.",
+          compact
+            ? "In Build, open Block actions (…) and choose Save reusable block."
+            : "Use the bookmark in the workbench to save a block here.",
         ),
       ];
   const tileList = box(
@@ -1149,6 +1224,36 @@ export function view(h, Drag, Drop, app) {
     );
   }
   const guideOpen = quest !== null;
+  function phoneCatalog() {
+    const searching = !!query.trim();
+    return box(
+      "phoneCatalog",
+      !searching &&
+        h(
+          "nav",
+          { className: "categories", "aria-label": "Block categories" },
+          ...[...categories, "Saved"].map((c) =>
+            h(
+              "button",
+              {
+                key: c,
+                className: c,
+                "aria-pressed": c === activeCategory,
+                onClick: () => ui({ category: c }),
+              },
+              icon(categoryIcons[c], 20),
+              c,
+            ),
+          ),
+        ),
+      box(
+        "catalog",
+        !searching && activeCategory === "Saved"
+          ? box("collection", ...savedList)
+          : tileList,
+      ),
+    );
+  }
   const openQuest = () => {
     const next = guideOpen ? null : Math.min(3, unlocked);
     ui({
@@ -1165,20 +1270,29 @@ export function view(h, Drag, Drop, app) {
   };
   const changePane = (next) =>
     ui({ pane: next, collapsed: false, focus: false });
-  const editTools = box(
-    "actions",
-    button("duplicate", "Duplicate block", () => command("duplicate"), !parent),
-    button("copy", "Copy block", () => command("copy"), !parent),
-    button("paste", "Paste block", () => command("paste"), !clipboard),
+  const moveTools = [
+    button("up", "Move up", () => move(pos - 1), !parent || pos === 0),
     button(
-      "bookmark",
-      "Save reusable block",
-      () => {
-        command("save");
-      },
-      !parent,
+      "down",
+      "Move down",
+      () => move(pos + 2),
+      !parent || pos === parent.children.length - 1,
     ),
-  );
+  ];
+  const action = compact ? menuAction : button;
+  const blockActions = [
+    action("duplicate", "Duplicate block", () => command("duplicate"), !parent),
+    action("copy", "Copy block", () => command("copy"), !parent),
+    action("paste", "Paste block", () => command("paste"), !clipboard),
+    action("bookmark", "Save reusable block", () => command("save"), !parent),
+  ];
+  const editTools = compact
+    ? box(
+        "actions",
+        ...moveTools,
+        optionsMenu("Block actions", "more", ...blockActions),
+      )
+    : box("actions", ...blockActions);
 
   function inspectBlock(e) {
     const id = hoverId(e.target);
@@ -1333,12 +1447,14 @@ export function view(h, Drag, Drop, app) {
                 }),
                 !query ? h("kbd", {}, "Ctrl K") : null,
               ),
-              box(
-                "catalog",
-                ...(query.trim()
-                  ? [tileList]
-                  : [...categories, "Saved"].map(categoryGroup)),
-              ),
+              rail
+                ? phoneCatalog()
+                : box(
+                    "catalog",
+                    ...(query.trim()
+                      ? [tileList]
+                      : [...categories, "Saved"].map(categoryGroup)),
+                  ),
               guideOpen ? guide(h, app, store.getState()) : null,
             )
           : null,
@@ -1348,18 +1464,7 @@ export function view(h, Drag, Drop, app) {
               box("outline", outline(root)),
               box(
                 "moves",
-                button(
-                  "up",
-                  "Move up",
-                  () => move(pos - 1),
-                  !parent || pos === 0,
-                ),
-                button(
-                  "down",
-                  "Move down",
-                  () => move(pos + 2),
-                  !parent || pos === parent.children.length - 1,
-                ),
+                ...moveTools,
                 h(
                   "select",
                   {
@@ -1513,14 +1618,18 @@ export function view(h, Drag, Drop, app) {
       ),
       h(
         "article",
-        { className: collapsed ? "collapsed" : "" },
+        {
+          className:
+            (collapsed ? "collapsed" : "") +
+            (compact && propertiesOnly ? " propertiesOnly" : ""),
+        },
         box(
           "world" + (full ? " full" : ""),
           h(
             "h2",
             {},
             h("i", { className: "liveDot" }),
-            "World view",
+            compact && !full ? "Tap to edit" : "World view",
             box(
               "devices",
               ...[
@@ -1546,7 +1655,7 @@ export function view(h, Drag, Drop, app) {
               ),
             ),
           ),
-          h(Viewport, { width: device }),
+          h(Viewport, { width: device, compact }),
         ),
         h(
           "div",
@@ -1565,10 +1674,22 @@ export function view(h, Drag, Drop, app) {
               "Tinker panel",
               icon(collapsed ? "up" : "down", 14),
             ),
-            h("span", { className: "mobileTitle" }, "Tinker panel"),
+            compact &&
+              button(
+                propertiesOnly ? "fit" : "expand",
+                propertiesOnly ? "Show live preview" : "Expand properties",
+                () => ui({ propertiesOnly: !propertiesOnly }),
+                false,
+                "propertySize",
+              ),
             h(
               "small",
               { className: "tag " + blocks[n.type].category },
+              compact &&
+                icon(
+                  paths[blockKind(n)] ? blockKind(n) : blocks[n.type].icon,
+                  17,
+                ),
               blockName(n),
             ),
             button(
@@ -1576,7 +1697,17 @@ export function view(h, Drag, Drop, app) {
               "Delete block",
               () => dispatch({ type: "delete", id: selected }),
               !parent,
+              "deleteBlock",
             ),
+            compact &&
+              button(
+                "check",
+                "Done",
+                () => changePane(returnPane),
+                false,
+                "done",
+                "Done",
+              ),
           ),
           box(
             "inputs",
