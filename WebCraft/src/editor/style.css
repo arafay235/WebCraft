@@ -173,6 +173,37 @@ summary::-webkit-details-marker {
 a {
   color: var(--brand);
 }
+/* A usable fallback even when the main script stalls or cannot be downloaded. */
+.opening {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  background: var(--panel);
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+}
+.opening a {
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening {
+    animation: appear 0.15s 0.2s backwards;
+  }
+  .opening a {
+    animation: showReload 0.01s 5s backwards;
+  }
+  @keyframes showReload {
+    from {
+      visibility: hidden;
+    }
+    to {
+      visibility: visible;
+    }
+  }
+}
 /* Project toolbar */
 header {
   background: var(--panel);

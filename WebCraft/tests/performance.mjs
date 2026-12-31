@@ -82,7 +82,75 @@ async function open(site) {
   );
   return p;
 }
+// A separate cold-start sample for phones. The opening status can paint
+// before the actual workbench. Report both to avoid mixing those timings.
+async function mobileLoad() {
+  const p = await browser.newPage({
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 3,
+    viewport: { width: 390, height: 844 },
+  });
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await cdp.send("Network.enable");
+  await cdp.send("Network.emulateNetworkConditions", {
+    offline: false,
+    latency: 80,
+    downloadThroughput: 500000,
+    uploadThroughput: 200000,
+  });
+  await p.addInitScript(() => {
+    if (self !== top) return;
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector("#slot-title > .bar")) return;
+      observer.disconnect();
+      performance.mark("workbenchMounted");
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
+  await p.goto(process.env.EDITOR_URL || server.resolvedUrls.local[0], {
+    timeout: 60000,
+  });
+  await p.locator("#slot-title > .bar").waitFor();
+  await p.evaluate(() => document.fonts.ready);
+  await p.waitForFunction(
+    () => performance.getEntriesByName("first-contentful-paint").length > 0,
+  );
+  const sample = await p.evaluate(() => {
+    const resources = performance
+      .getEntriesByType("resource")
+      .filter((e) => e.name.startsWith(location.origin));
+    const navigation = performance.getEntriesByType("navigation")[0];
+    return {
+      load: Math.round(navigation.loadEventEnd),
+      firstPaint: Math.round(
+        performance.getEntriesByName("first-contentful-paint")[0].startTime,
+      ),
+      workbenchMounted: Math.round(
+        performance.getEntriesByName("workbenchMounted")[0].startTime,
+      ),
+      transfer: resources.reduce(
+        (sum, e) => sum + e.transferSize,
+        navigation.transferSize,
+      ),
+      branding: resources
+        .filter((e) => e.name.includes("brand-"))
+        .map((e) => e.decodedBodySize),
+    };
+  });
+  await p.close();
+  return sample;
+}
 try {
+  if (process.env.PERF_PHONE) {
+    const samples = [];
+    for (let i = 0; i < 3; i++) samples.push(await mobileLoad());
+    console.log(
+      "Phone simulation, 4x CPU slowdown, 4 Mbps, 80 ms latency",
+      JSON.stringify(samples),
+    );
+  }
   const runs = [];
   for (let run = 0; run < 3; run++) {
     const p = await open();

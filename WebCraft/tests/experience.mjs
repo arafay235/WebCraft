@@ -97,7 +97,9 @@ async function touchGestures() {
   );
   await p.reload();
   await bar.waitFor();
-  await p.locator(".canvas").evaluate((el) => el.scrollTo(0, 0));
+  await p.evaluate(() => document.fonts.ready);
+  // Start in the middle so a long press cannot cross an auto-scroll edge.
+  await bar.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const start = await bar.boundingBox();
   const gap = await p.locator('[id="slot-page:4"]').boundingBox();
   await touch("touchStart", 150, start.y + 20);
@@ -120,6 +122,11 @@ async function touchGestures() {
 async function mobile() {
   const p = await open(phone);
   const frame = p.frameLocator("iframe");
+  assert.equal(
+    await p.locator("iframe").count(),
+    0,
+    "a hidden phone preview should not load media",
+  );
   assert.equal(
     await p.evaluate(() =>
       performance
@@ -155,6 +162,11 @@ async function mobile() {
   await frame.getByRole("link", { name: "Team" }).tap();
   await frame.getByRole("heading", { name: "Our team" }).waitFor();
   await tap(p, "Build");
+  assert.equal(
+    await p.locator("iframe").count(),
+    1,
+    "keep the preview after first display",
+  );
   await tap(p, "Blueprint");
   await p.locator(".match").waitFor();
   await tap(p, "styles.css");
@@ -267,6 +279,8 @@ async function keyboard() {
   assert.equal(await p.locator(".block").count(), count + 1);
   await copy.press("Space");
   await p.locator(".ghost").waitFor();
+  // The keyboard sensor registers its listener in the task after pickup.
+  await p.evaluate(() => new Promise((done) => setTimeout(done, 0)));
   await p.keyboard.press("Escape");
   await p.locator(".ghost").waitFor({ state: "hidden" });
   const show = button(p, "Preview");
@@ -280,6 +294,19 @@ async function keyboard() {
   console.log(
     "Enter to select and add, keyboard drag, cancellation, focus restoration and search passed",
   );
+}
+async function failedStartup() {
+  const page = await browser.newPage(phone);
+  const app = "**/assets/index-*.js";
+  await page.route(app, (route) => route.abort());
+  await page.goto(url, { timeout: 60000 });
+  const reload = page.getByRole("link", { name: "Reload editor" });
+  await reload.waitFor();
+  await page.unroute(app);
+  await reload.tap();
+  await page.locator(".canvas").waitFor();
+  await page.close();
+  console.log("Opening screen and recovery from a failed main script passed");
 }
 async function failedDownload() {
   const p = await open({ viewport: { width: 1366, height: 768 } });
@@ -305,6 +332,7 @@ try {
   await touchGestures();
   await mobile();
   await keyboard();
+  await failedStartup();
   await failedDownload();
   assert.deepEqual(errors, []);
 } finally {

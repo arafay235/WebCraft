@@ -29,10 +29,11 @@ To repeat the live checks from the WebCraft folder, use a new PowerShell session
 $env:EDITOR_URL = "https://arafay235.github.io/WebCraft/"
 npm.cmd run test:browser
 npm.cmd run test:experience
+$env:PERF_PHONE=1
 npm.cmd run test:performance
 ```
 
-The performance script reports load events, transfer sizes and editing times. Before these fixes, on the published site with 12 pages and 2,150 blocks, the median selection took 6.6 ms and the median text input through layout took 17.3 ms. There were 500 blocks on the active page and nine samples per measurement. Results depend on network conditions, cache and machine load.
+PERF_PHONE adds three simulated phone loads at 390 by 844 with 4× CPU slowdown, 4 Mbps download speed and 80 ms latency. The first paint can show the opening status. The workbench measurement records when the first editable block is in the document. The phone preview is created on the first visit to View or Preview. The performance script also reports desktop load events, transfer sizes and editing times. Before these fixes, on the published site with 12 pages and 2,150 blocks, the median selection took 6.6 ms and the median text input through layout took 17.3 ms. There were 500 blocks on the active page and nine samples per measurement. Results depend on network conditions, cache and machine load.
 
 ## Logic and wording review
 

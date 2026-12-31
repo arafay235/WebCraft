@@ -24,10 +24,12 @@ try {
     });
     if (init) await page.addInitScript(init);
     await page.goto(url);
-    await page
-      .frameLocator("iframe")
-      .locator("[data-id=title]")
-      .waitFor({ state: "attached" });
+    await page.locator(".shell").waitFor();
+    if (await page.locator(".compactNav").isVisible()) {
+      await page.locator("#slot-title > .bar").waitFor();
+    } else {
+      await page.frameLocator("iframe").locator("[data-id=title]").waitFor();
+    }
     return page;
   };
   const jsonDownload = async (p) => {
