@@ -66,6 +66,7 @@ function runtime(defs, bind) {
         item === undefined &&
         ["Text", "Heading", "Paragraph"].includes(n.type)
       ) {
+        el.dataset.editable = "";
         el.title = selection === null ? "" : "Double-click to edit text";
         el.ondblclick = () => {
           if (selection === null || el.isContentEditable) return;
@@ -195,8 +196,15 @@ function runtime(defs, bind) {
     wasFull = full;
     document.body.classList.toggle("editing", !full);
     if (data.type === "selection") {
-      if (modeChanged) refresh();
-      else highlight();
+      // Expanding the preview must not replace links under a touch, restart
+      // videos, or reset the page's current focus and interaction state.
+      if (modeChanged) {
+        document.querySelectorAll("[data-editable]").forEach((el) => {
+          el.title = full ? "" : "Double-click to edit text";
+        });
+        if (full) mark("linked", null);
+      }
+      highlight();
       return;
     }
     if (data.type === "patch") {

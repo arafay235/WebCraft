@@ -14,7 +14,7 @@ import {
 } from "./learn.js";
 import { blockGroups, measureBranch } from "./BlockWindow.js";
 import { BlockArt } from "./BlockArt.js";
-import { lazy, Suspense } from "react";
+import { createElement, lazy, Suspense, useSyncExternalStore } from "react";
 import {
   blockKind,
   blockName,
@@ -34,9 +34,40 @@ import { paths } from "./icons.js";
 import { Viewport } from "./Viewport.js";
 import { library } from "./library.js";
 
+// On a slow or interrupted connection the optional code viewer can fail
+// independently of the editor. Keep the workbench and project downloads available.
+function CodeUnavailable() {
+  return createElement(
+    "div",
+    { className: "blueprint unavailable", role: "alert" },
+    createElement("strong", null, "Blueprint couldn’t load"),
+    "You can keep editing. Check your connection, save your work and reload to open Blueprint.",
+  );
+}
 const Blueprint = lazy(() =>
-  import("./Blueprint.js").then((m) => ({ default: m.Blueprint })),
+  import("./Blueprint.js").then(
+    (m) => ({ default: m.Blueprint }),
+    () => ({ default: CodeUnavailable }),
+  ),
 );
+
+// Share the preload condition with the rendered wordmark, including on rotation.
+const wordmark = document.getElementById("wordmark");
+const wide = window.matchMedia(wordmark.media);
+function watchWidth(notify) {
+  wide.addEventListener("change", notify);
+  return () => wide.removeEventListener("change", notify);
+}
+function Wordmark() {
+  const show = useSyncExternalStore(watchWidth, () => wide.matches);
+  return show
+    ? createElement("img", {
+        className: "wordmark",
+        src: wordmark.href,
+        alt: "",
+      })
+    : null;
+}
 
 const saveMessages = {
   changed: "Another tab changed the saved project. Autosave paused.",
@@ -166,7 +197,7 @@ export function setup(createStore, produce) {
         to = hoverId(e.relatedTarget);
       if (from && from !== to) pointAt(event === "pointerover" ? from : "");
     });
-  let timer;
+  let timer, previewOpener;
   const preview = previewSender();
   function send(ready = false) {
     const { project, selected, full } = store.getState();
@@ -186,6 +217,16 @@ export function setup(createStore, produce) {
     );
   }
   store.subscribe((state, prev) => {
+    if (state.full !== prev.full) {
+      if (state.full) previewOpener = document.activeElement;
+      requestAnimationFrame(() => {
+        if (store.getState().full !== state.full) return;
+        const target = state.full
+          ? document.querySelector(".world .devices button:last-child")
+          : previewOpener;
+        target?.focus({ preventScroll: true });
+      });
+    }
     if (state.saveIssue && state.saveIssue !== prev.saveIssue)
       notice(saveMessages[state.saveIssue]);
     if (state.project.root !== prev.project.root) {
@@ -246,7 +287,9 @@ export function setup(createStore, produce) {
       state.full !== prev.full
     ) {
       clearTimeout(timer);
-      timer = setTimeout(send, 35);
+      if (state.full !== prev.full || state.project.root !== prev.project.root)
+        send();
+      else timer = setTimeout(send, 35);
     }
   });
   window.addEventListener("message", (e) => {
@@ -290,6 +333,7 @@ export function setup(createStore, produce) {
       dispatch({ type: "select", value: e.data.id });
   });
   window.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || document.querySelector(".ghost")) return;
     if (e.key === "Escape" && document.querySelector(".menu[open]")) {
       document.querySelector(".menu[open] summary").focus();
       closeMenus();
@@ -1034,7 +1078,11 @@ export function view(h, Drag, Drop, app) {
     requestAnimationFrame(() => {
       const panel = document.querySelector(".catalog"),
         heading = panel?.querySelector('[aria-expanded="true"]');
-      if (heading) panel.scrollTop = heading.offsetTop - 8;
+      if (heading) {
+        if (getComputedStyle(panel).overflowY === "visible")
+          heading.scrollIntoView({ block: "start" });
+        else panel.scrollTop = heading.offsetTop - 8;
+      }
     });
   };
   const savedList = savedBlocks.length
@@ -1158,13 +1206,9 @@ export function view(h, Drag, Drop, app) {
         "brand",
         h("img", {
           src: document.getElementById("brand-mark").href,
-          alt: "",
-        }),
-        h("img", {
-          className: "wordmark",
-          src: document.getElementById("wordmark").href,
           alt: "WebCraft",
         }),
+        h(Wordmark),
       ),
       box(
         "project",
@@ -1372,6 +1416,8 @@ export function view(h, Drag, Drop, app) {
             () => ui({ pane: pane === "blocks" ? "canvas" : "blocks" }),
             false,
             "drawerToggle",
+            "",
+            pane === "blocks",
           ),
           icon("cube"),
           h("span", { className: "benchName" }, "Workbench"),
@@ -1381,13 +1427,45 @@ export function view(h, Drag, Drop, app) {
             icon,
             adding: store.getState().addingPage,
           }),
+          box(
+            "zoom",
+            button(
+              "minus",
+              "Zoom out",
+              () => ui({ zoom: zoom - 10 }),
+              zoom <= 50,
+            ),
+            h(
+              "button",
+              {
+                onClick: () => ui({ zoom: 100 }),
+                title: "Reset zoom",
+                "aria-label": "Reset zoom to 100%, currently " + zoom + "%",
+              },
+              zoom + "%",
+            ),
+            button(
+              "plus",
+              "Zoom in",
+              () => ui({ zoom: zoom + 10 }),
+              zoom >= 160,
+            ),
+            button(
+              focus ? "exitFocus" : "arrows",
+              focus ? "Exit focus mode" : "Focus mode",
+              () => ui({ focus: !focus, pane: "canvas" }),
+              false,
+              "focusBtn" + (focus ? " on" : ""),
+            ),
+          ),
           button(
             "code",
             code ? "Close code" : "Blueprint",
             () => ui({ code: !code }),
             false,
             "blueprintToggle" + (code ? " on" : ""),
-            code ? "Close code" : "Blueprint",
+            h("span", {}, code ? "Close code" : "Blueprint"),
+            !!code,
           ),
         ),
         h(
@@ -1418,32 +1496,6 @@ export function view(h, Drag, Drop, app) {
             ),
           ),
           editTools,
-        ),
-        box(
-          "zoom",
-          button(
-            "minus",
-            "Zoom out",
-            () => ui({ zoom: zoom - 10 }),
-            zoom <= 50,
-          ),
-          h(
-            "button",
-            {
-              onClick: () => ui({ zoom: 100 }),
-              title: "Reset zoom",
-              "aria-label": "Reset zoom to 100%, currently " + zoom + "%",
-            },
-            zoom + "%",
-          ),
-          button("plus", "Zoom in", () => ui({ zoom: zoom + 10 }), zoom >= 160),
-          button(
-            focus ? "exitFocus" : "arrows",
-            focus ? "Exit focus mode" : "Focus mode",
-            () => ui({ focus: !focus, pane: "canvas" }),
-            false,
-            "focusBtn" + (focus ? " on" : ""),
-          ),
         ),
         code
           ? h(

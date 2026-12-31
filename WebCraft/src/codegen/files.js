@@ -4,8 +4,11 @@ import { z } from "zod";
 import { blocks } from "../blocks/blocks.js";
 import { limits, isColor, options } from "../editor/fields.js";
 
-const schemas = {};
-for (const [kind, def] of Object.entries(blocks)) {
+// Compile only the validators actually needed by a saved or imported site.
+const schemas = new Map();
+function schemaFor(kind) {
+  if (schemas.has(kind)) return schemas.get(kind);
+  const def = blocks[kind];
   const shape = {};
   for (const [key, value] of Object.entries(def.defaults)) {
     const [min, max] = limits(key);
@@ -19,7 +22,9 @@ for (const [kind, def] of Object.entries(blocks)) {
             : z.string()
     ).default(value);
   }
-  schemas[kind] = z.strictObject(shape);
+  const schema = z.strictObject(shape);
+  schemas.set(kind, schema);
+  return schema;
 }
 const nodeSchema = z.strictObject({
   id: z.string().regex(/^[\w-]{1,100}$/),
@@ -100,7 +105,7 @@ export function parseProject(raw) {
       id,
       type,
       parent,
-      props: schemas[type].parse(props),
+      props: schemaFor(type).parse(props),
       children: [],
     });
     if (n.props.pageId && !ids.has(n.props.pageId))

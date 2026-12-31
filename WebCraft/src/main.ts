@@ -4,7 +4,8 @@ import { createStore } from "zustand/vanilla";
 import { produce } from "immer";
 import {
   DndContext,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   KeyboardSensor,
   useSensor,
   useSensors,
@@ -62,8 +63,19 @@ function Editor() {
 function Workbench() {
   const [drag, setDrag] = React.useState("");
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor),
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    // A scroll must never reorder the user's site. Only a deliberate hold starts a touch drag.
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 300, tolerance: 8 },
+    }),
+    useSensor(KeyboardSensor, {
+      // Preserve Enter for native button activation (select or insert).
+      keyboardCodes: {
+        start: ["Space"],
+        cancel: ["Escape"],
+        end: ["Space", "Enter", "Tab"],
+      },
+    }),
   );
   const kind = (
     drag.startsWith("+")
@@ -74,6 +86,12 @@ function Workbench() {
     DndContext,
     {
       sensors,
+      accessibility: {
+        screenReaderInstructions: {
+          draggable:
+            "Press Enter to use the block. Press Space to pick it up, use the arrow keys to move it, then press Space to drop or Escape to cancel.",
+        },
+      },
       collisionDetection: (args) => {
         const hits = args.pointerCoordinates
           ? pointerWithin(args)

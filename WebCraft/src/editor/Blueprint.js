@@ -21,7 +21,8 @@ export function Blueprint({ project, selected, notice }) {
   const host = useRef(),
     editor = useRef(),
     [data, set] = useState(),
-    [css, toggle] = useState(false);
+    [css, toggle] = useState(false),
+    [attempt, retry] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     const task = setTimeout(
@@ -39,7 +40,7 @@ export function Blueprint({ project, selected, notice }) {
       controller.abort();
       clearTimeout(task);
     };
-  }, [project.nodes, project.pages, project.name, project.navigation]);
+  }, [project.nodes, project.pages, project.name, project.navigation, attempt]);
   useEffect(() => {
     if (!data) return;
     const doc = css ? data.styles : data.code;
@@ -137,7 +138,21 @@ export function Blueprint({ project, selected, notice }) {
     ),
     h("div", { ref: host, className: "code" }),
     data === null
-      ? "Code generation failed"
+      ? h(
+          "div",
+          { className: "codeError", role: "alert" },
+          "Couldn’t generate the code.",
+          h(
+            "button",
+            {
+              onClick: () => {
+                set(undefined);
+                retry((i) => i + 1);
+              },
+            },
+            "Try again",
+          ),
+        )
       : !sameSource(data?.project, project)
         ? h("span", { role: "status" }, "Generating code…")
         : null,
