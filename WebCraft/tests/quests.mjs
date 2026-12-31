@@ -114,8 +114,14 @@ try {
   await click("Outline");
   await p.locator(".line").first().click();
   await click("Inventory");
-  await tile("Spacer");
+  // Both projects start at Likes: 0. Wait for the ZIP to replace the saved
+  // preview before clicking, so a click cannot go to the previous counter.
+  await tile("Text");
+  await p.locator("#field-text").fill("Local draft");
+  const draft = frame.getByText("Local draft", { exact: true });
+  await draft.waitFor();
   await p.reload();
+  await draft.waitFor();
   await p.locator(".project .menu summary").click();
   await p.getByLabel("Day theme").waitFor();
   await click("Mute sounds");
@@ -124,7 +130,9 @@ try {
     mimeType: "application/zip",
     buffer: bytes,
   });
+  await draft.waitFor({ state: "detached" });
   await counter(frame);
+  console.log("Saved draft replaced and imported ZIP counter passed");
   for (const width of [1280, 1024, 768, 390, 320]) {
     await p.setViewportSize({ width, height: 800 });
     if (width < 760) await click("View");
