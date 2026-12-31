@@ -1,0 +1,1606 @@
+import { previewSender } from "./preview.js";
+import { projectStorage } from "./autosave.js";
+import { PagePicker } from "./PagePicker.js";
+import { pageNodes, belongs } from "./pages.js";
+import {
+  categories,
+  levels,
+  level,
+  preferences,
+  learning,
+  guide,
+  blockHelp,
+  progress,
+} from "./learn.js";
+import { blockGroups, measureBranch } from "./BlockWindow.js";
+import { BlockArt } from "./BlockArt.js";
+import { lazy, Suspense } from "react";
+import {
+  blockKind,
+  blockName,
+  blockSummary,
+  fieldLabel,
+  showField,
+  styleLabels,
+  limits,
+  options,
+  isColor,
+} from "./fields.js";
+import { buildSite } from "../codegen/jobs.js";
+import { download, readFile, snapshot } from "../codegen/files.js";
+import { blocks } from "../blocks/blocks.js";
+import { reason, key, controller } from "./model.js";
+import { paths } from "./icons.js";
+import { Viewport } from "./Viewport.js";
+import { library } from "./library.js";
+
+const Blueprint = lazy(() =>
+  import("./Blueprint.js").then((m) => ({ default: m.Blueprint })),
+);
+
+const saveMessages = {
+  changed: "Another tab changed the saved project. Autosave paused.",
+  unreadable:
+    "The saved project could not be opened. The original is protected.",
+  unavailable: "This browser could not save your changes. Download a copy.",
+};
+
+const hoverId = (target) => {
+  const element = target?.closest?.(".bar, .line");
+  return element?.dataset.node || element?.parentElement.id.slice(5) || "";
+};
+
+export function setup(createStore, produce) {
+  let storage;
+  try {
+    storage = localStorage;
+  } catch {
+    /* Downloads still work when storage is blocked. */
+  }
+  const session = projectStorage(storage);
+  const project = session.project;
+  const store = createStore(() => ({
+    project,
+    selected: belongs(project, "title") ? "title" : project.root,
+    undo: false,
+    redo: false,
+    saved: !session.issue,
+    saveIssue: session.issue,
+    zoom: 100,
+    device: 0,
+    side: "inventory",
+    pane: "canvas",
+    focus: false,
+    collapsed: false,
+    full: false,
+    ...preferences(),
+    quest: null,
+  }));
+  const notice = learning(store);
+  document.documentElement.dataset.theme = store.getState().day
+    ? "day"
+    : "night";
+  const dispatch = controller(store, produce, session);
+  const ui = (patch) => store.setState(patch);
+
+  function markIssue(saveIssue) {
+    ui({ saved: !saveIssue, saveIssue });
+  }
+  if (session.issue) notice(saveMessages[session.issue]);
+  window.addEventListener("storage", (event) => {
+    if (
+      event.storageArea !== storage ||
+      (event.key !== key && event.key !== null)
+    )
+      return;
+    const issue = session.check();
+    if (issue && issue !== store.getState().saveIssue) markIssue(issue);
+  });
+  function openLatest() {
+    const latest = session.read();
+    if (!latest) return markIssue(session.issue || "changed");
+    markIssue("");
+    dispatch({ type: "import", project: latest });
+    if (store.getState().saved) notice("Saved version opened.");
+  }
+  function saveHere() {
+    const previous = store.getState().saveIssue;
+    const ok = session.replace(store.getState().project, () =>
+      confirm(
+        "Replace the saved project in this browser with this tab’s version? Download a copy first if you want to keep both.",
+      ),
+    );
+    if (ok) {
+      markIssue("");
+      notice("Saved in this browser");
+    } else if (session.issue && session.issue !== previous)
+      markIssue(session.issue);
+  }
+  function warnUnsaved(e) {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+  store.subscribe((state, prev) => {
+    if (state.saved && !prev.saved)
+      window.removeEventListener("beforeunload", warnUnsaved);
+    else if (!state.saved && state.project !== prev.project)
+      window.addEventListener("beforeunload", warnUnsaved);
+  });
+  const command = library(store, dispatch, storage, notice);
+  function closeMenus(except) {
+    document.querySelectorAll(".menu[open]").forEach((menu) => {
+      if (menu !== except) menu.open = false;
+    });
+  }
+  document.addEventListener("pointerdown", (e) =>
+    closeMenus(e.target.closest(".menu")),
+  );
+  document.addEventListener("focusin", (e) =>
+    closeMenus(e.target.closest(".menu")),
+  );
+  document.addEventListener("click", (e) => {
+    if (e.target.closest(".project .menu button")) closeMenus();
+  });
+  function search() {
+    ui({ side: "inventory", focus: false, pane: "blocks" });
+    requestAnimationFrame(() => document.querySelector(".search")?.focus());
+  }
+
+  // Mirror hover without storing transient pointer movement in the project or history.
+  let hoverTimer;
+  const pointAt = (id) => {
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(
+      () => {
+        document
+          .querySelector("iframe")
+          ?.contentWindow?.postMessage({ type: "hover", id }, "*");
+      },
+      id ? 65 : 0,
+    );
+  };
+  for (const event of ["pointerover", "pointerout"])
+    document.addEventListener(event, (e) => {
+      if (e.pointerType !== "mouse") return;
+      const from = hoverId(e.target),
+        to = hoverId(e.relatedTarget);
+      if (from && from !== to) pointAt(event === "pointerover" ? from : "");
+    });
+  let timer;
+  const preview = previewSender();
+  function send(ready = false) {
+    const { project, selected, full } = store.getState();
+    let shown = project.nodes[selected];
+    while (
+      shown.parent &&
+      (blocks[shown.type].category === "Style" ||
+        ["SetVariable", "WhenClicked", "MakeVariable"].includes(shown.type))
+    )
+      shown = project.nodes[shown.parent];
+    document.querySelector("iframe")?.contentWindow?.postMessage(
+      {
+        ...preview(project, ready),
+        selected: full ? null : shown.id,
+      },
+      "*",
+    );
+  }
+  store.subscribe((state, prev) => {
+    if (state.saveIssue && state.saveIssue !== prev.saveIssue)
+      notice(saveMessages[state.saveIssue]);
+    if (state.project.root !== prev.project.root) {
+      document.querySelector(".canvas")?.scrollTo(0, 0);
+      document.querySelector(".block.linked")?.classList.remove("linked");
+    }
+    if (state.project !== prev.project || state.selected !== prev.selected) {
+      const ancestors = new Set();
+      for (
+        let t = state.project.nodes[state.selected];
+        t?.parent;
+        t = state.project.nodes[t.parent]
+      )
+        ancestors.add(t.parent);
+      const folded = state.folded.filter(
+        (k) => state.project.nodes[k] && !ancestors.has(k),
+      );
+      if (folded.length !== state.folded.length) ui({ folded });
+    }
+
+    if (state.category !== prev.category || state.query !== prev.query)
+      document.querySelector(".catalog")?.scrollTo(0, 0);
+    if (state.selected !== prev.selected && state.collapsed)
+      ui({ collapsed: false });
+    if (
+      state.selected !== prev.selected ||
+      state.pane !== prev.pane ||
+      state.side !== prev.side ||
+      state.focus !== prev.focus
+    ) {
+      document.querySelector(".props")?.scrollTo(0, 0);
+      requestAnimationFrame(() => {
+        const trail = document.querySelector(".trail");
+        if (trail) trail.scrollLeft = trail.scrollWidth;
+        const list = document.querySelector(".outline"),
+          picked = list?.querySelector(".picked");
+        if (picked) {
+          const offset =
+            picked.getBoundingClientRect().top -
+            list.getBoundingClientRect().top;
+          if (offset < 0 || offset + picked.offsetHeight > list.clientHeight)
+            list.scrollTop += offset - list.clientHeight / 2;
+        }
+        const bar = document.querySelector(".selected>.bar");
+        const canvas = document.querySelector(".canvas");
+        if (!canvas || !bar) return;
+        const rect = bar.getBoundingClientRect(),
+          bounds = canvas.getBoundingClientRect();
+        if (rect.top < bounds.top || rect.bottom > bounds.bottom)
+          canvas.scrollTop += rect.top - bounds.top - 32;
+        if (rect.left < bounds.left || rect.right > bounds.right)
+          canvas.scrollLeft += rect.left - bounds.left - 12;
+      });
+    }
+    if (
+      state.project !== prev.project ||
+      state.selected !== prev.selected ||
+      state.full !== prev.full
+    ) {
+      clearTimeout(timer);
+      timer = setTimeout(send, 35);
+    }
+  });
+  window.addEventListener("message", (e) => {
+    if (e.source !== document.querySelector("iframe")?.contentWindow) return;
+
+    if (e.data?.type === "navigate") {
+      const active = store.getState().project;
+      if (
+        e.data.from === active.root &&
+        active.pages.some((page) => page.id === e.data.id)
+      ) {
+        closeMenus();
+        dispatch({ type: "switchPage", id: e.data.id });
+      }
+      return;
+    }
+    if (e.data?.type === "hover") {
+      document.querySelector(".block.linked")?.classList.remove("linked");
+      if (e.data.id && !store.getState().full)
+        document.getElementById("slot-" + e.data.id)?.classList.add("linked");
+      return;
+    }
+    if (e.data?.type === "edit") {
+      const { id, original, value } = e.data;
+      const current = store.getState().project.nodes[id];
+      if (
+        typeof value === "string" &&
+        current?.props.text === original &&
+        ["Text", "Heading", "Paragraph"].includes(current?.type)
+      )
+        dispatch({ type: "setProp", id, key: "text", value });
+      return;
+    }
+    if (e.data?.type === "ready") {
+      clearTimeout(timer);
+      send(true);
+    }
+    if (e.data?.type === "exit") ui({ full: false });
+    if (e.data?.type === "select") closeMenus();
+    if (e.data?.type === "select" && !store.getState().full)
+      dispatch({ type: "select", value: e.data.id });
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.querySelector(".menu[open]")) {
+      document.querySelector(".menu[open] summary").focus();
+      closeMenus();
+      return;
+    }
+    if (e.key === "Escape") {
+      if (store.getState().full) ui({ full: false });
+      else if (store.getState().code) ui({ code: false });
+      else if (store.getState().focus) ui({ focus: false });
+      else if (store.getState().quest !== null) ui({ quest: null });
+      else if (store.getState().pane === "blocks") ui({ pane: "canvas" });
+    }
+    if (store.getState().full) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      if (!e.repeat)
+        document
+          .querySelector('button[title="Download project JSON"]')
+          ?.click();
+      return;
+    }
+    if (
+      e.target.matches("input,textarea,select") ||
+      e.target.closest(".blueprint, .menu[open]")
+    )
+      return;
+    if (e.ctrlKey || e.metaKey) {
+      const key = e.key.toLowerCase();
+      if (key === "c" && window.getSelection()?.toString()) return;
+      if (
+        key === "d" ||
+        key === "c" ||
+        (key === "v" && store.getState().clipboard)
+      ) {
+        e.preventDefault();
+        if (!e.repeat) command({ d: "duplicate", c: "copy", v: "paste" }[key]);
+        return;
+      }
+      if (key === "k") {
+        e.preventDefault();
+        search();
+        return;
+      }
+    }
+    if ((e.ctrlKey || e.metaKey) && ["z", "y"].includes(e.key.toLowerCase())) {
+      e.preventDefault();
+      dispatch({
+        type: e.shiftKey || e.key.toLowerCase() === "y" ? "redo" : "undo",
+      });
+    }
+    if (e.key === "Delete" && !e.repeat && !e.defaultPrevented)
+      dispatch({ type: "delete", id: store.getState().selected });
+  });
+  function target(source, zone, commit = false) {
+    document
+      .querySelectorAll(".valid,.invalid")
+      .forEach((el) => el.classList.remove("valid", "invalid"));
+    const hint = document.getElementById("hint");
+    if (hint) hint.textContent = "";
+    if (!source || !zone) return;
+    const { project } = store.getState();
+    const [parent, i] = zone.split(":");
+    const kind = source.startsWith("+") ? source.slice(1) : undefined;
+    const id = kind ? undefined : source;
+    const error = reason(project, id, parent, kind);
+    if (commit) {
+      if (!error)
+        dispatch({
+          type: kind ? "add" : "move",
+          parent,
+          id,
+          kind,
+          index: i === undefined ? undefined : Number(i),
+        });
+      return;
+    }
+    document
+      .getElementById("slot-" + zone)
+      ?.classList.add(error ? "invalid" : "valid");
+    if (hint) hint.textContent = error || "Release to attach block";
+  }
+  // Event handlers in cached block rows must always see the current selection and folds.
+  const select = (id) => dispatch({ type: "select", value: id });
+  function toggleFold(id) {
+    const { folded } = store.getState();
+    ui({
+      folded: folded.includes(id)
+        ? folded.filter((k) => k !== id)
+        : [...folded, id],
+    });
+  }
+  return {
+    blockRows: new WeakMap(),
+    outlineRows: new WeakMap(),
+    toggleFold,
+    select,
+    store,
+    dispatch,
+    ui,
+    target,
+    notice,
+    command,
+    openLatest,
+    saveHere,
+    downloadOriginal() {
+      try {
+        const raw = session.original();
+        if (raw !== null) download("webcraft-recovery.json", raw);
+        else notice("No original save is available.");
+      } catch {
+        notice("Browser storage is unavailable.");
+      }
+    },
+  };
+}
+export function view(h, Drag, Drop, app) {
+  const { store, dispatch, ui, command } = app;
+  const {
+    project,
+    selected,
+    undo,
+    redo,
+    saved,
+    saveIssue,
+    zoom,
+    device,
+    side,
+    pane,
+    focus,
+    collapsed,
+    clipboard,
+    folded,
+    library: savedBlocks,
+    full,
+    category = "Layout",
+    query = "",
+    code,
+    busy,
+    day,
+    muted,
+    free,
+    earned,
+    quest,
+    message,
+  } = store.getState();
+  const root = project.root,
+    nodes = project.nodes,
+    n = nodes[selected],
+    parent = nodes[n.parent];
+  const pos = parent?.children.indexOf(selected);
+  const icon = (name, size = 18) =>
+    h(
+      "svg",
+      {
+        width: size,
+        height: size,
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: name === "grip" || name === "more" ? 3.5 : 1.8,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        "aria-hidden": true,
+      },
+      h("path", { d: paths[name] }),
+    );
+  const box = (cls, ...kids) => h("div", { className: cls }, ...kids);
+  const button = (
+    name,
+    title,
+    fn,
+    disabled = false,
+    cls = "",
+    label = "",
+    pressed = undefined,
+  ) =>
+    h(
+      "button",
+      {
+        className: cls,
+        title,
+        "aria-label": title,
+        "aria-pressed": pressed,
+        disabled,
+        onClick: fn,
+      },
+      icon(name),
+      label,
+    );
+  const { select } = app;
+  let host = n;
+  while (
+    host.parent &&
+    (blocks[host.type].category === "Style" ||
+      ["MakeVariable", "SetVariable", "WhenClicked"].includes(host.type))
+  )
+    host = nodes[host.parent];
+  const current = quest === null ? null : progress(project)[quest];
+  const unlocked = level(earned);
+  const vars = nodes[root].children
+    .map((id) => nodes[id])
+    .filter((x) => x.type === "MakeVariable")
+    .map((x) => x.props.variable);
+
+  const help = blockHelp(n);
+  const modes = host.children
+    .map((k) => nodes[k])
+    .filter((x) => blocks[x.type].category === "Style");
+  const owners = blocks[host.type].describe(host.props, modes).owners;
+  const matches = Object.keys(blocks).filter((k) =>
+    query.trim()
+      ? (
+          k +
+          " " +
+          blockName(k) +
+          " " +
+          blocks[k].hint +
+          " " +
+          blocks[k].category
+        )
+          .toLowerCase()
+          .includes(query.trim().toLowerCase())
+      : blocks[k].category === category,
+  );
+
+  function insert(kind) {
+    if (kind === "Page")
+      return ui({ addingPage: true, pane: "canvas", code: false });
+    let target = host;
+    if (kind === "MakeVariable") target = nodes[root];
+    else if (kind === "SetVariable")
+      target = n.type === "SetVariable" ? parent : n;
+    else if (
+      kind !== "WhenClicked" &&
+      blocks[kind].category !== "Style" &&
+      !blocks[host.type].container
+    )
+      target = nodes[host.parent];
+    if (current?.kind === kind && !current.edit) target = nodes[current.parent];
+    const error = reason(project, undefined, target?.id, kind);
+    if (error) return app.notice(error);
+    dispatch({ type: "add", kind, parent: target.id });
+    if (quest === null) ui({ pane: "canvas", code: false });
+    else app.notice(blockName(kind) + " added");
+  }
+  function inventory(kind) {
+    const b = blocks[kind];
+
+    const locked = !free && levels[b.category] > unlocked;
+    const title = blockName(kind);
+    const cls =
+      "tile " +
+      b.category +
+      (current?.kind === kind ? " goal" : "") +
+      (locked ? " locked" : "");
+    return h(
+      locked || kind === "Page" ? "button" : Drag,
+      kind === "Page"
+        ? {
+            key: kind,
+            className: cls + " newPage",
+            onClick: () => insert(kind),
+          }
+        : locked
+          ? {
+              key: kind,
+              className: cls,
+              onClick: () =>
+                app.notice("Complete the next quest or enable Free build."),
+            }
+          : { key: kind, source: "+" + kind, cls, onClick: () => insert(kind) },
+      box(
+        "badge",
+        b.category === "Layout"
+          ? h(BlockArt, { kind })
+          : icon(paths[kind] ? kind : b.icon, 27),
+      ),
+      box(
+        "details",
+        h("strong", {}, title),
+        h(
+          "small",
+          {},
+          locked ? "Level " + (1 + levels[b.category]) : b.category,
+        ),
+      ),
+      icon(locked ? "lock" : "plus", 14),
+      h(
+        "span",
+        { className: "tip", role: "tooltip" },
+        locked ? "Unlock in Quests" : b.hint,
+      ),
+    );
+  }
+
+  const path = [];
+  for (let t = n; t; t = nodes[t.parent]) path.unshift(t);
+  // Immer preserves untouched node identities. Also compare child elements so
+  // an edit or selection inside a deeply nested branch reaches its ancestors.
+  const sameChildren = (a, b) =>
+    a.length === b.length && a.every((child, i) => child === b[i]);
+  const collapsedIds = new Set(folded);
+  function outline(id, depth = 0) {
+    const item = nodes[id],
+      def = blocks[item.type],
+      closed = collapsedIds.has(id),
+      active = selected === id,
+      children = closed ? [] : item.children.map((c) => outline(c, depth + 1)),
+      prev = app.outlineRows.get(item);
+    if (
+      prev &&
+      prev.closed === closed &&
+      prev.active === active &&
+      prev.depth === depth &&
+      sameChildren(children, prev.children)
+    )
+      return prev.element;
+    const caption = blockName(item) + " · " + blockSummary(item);
+    const element = h(
+      "div",
+      { key: id },
+      h(
+        "div",
+        { className: "branch", style: { paddingLeft: depth * 13 } },
+        item.children.length
+          ? h(
+              "button",
+              {
+                "aria-expanded": !closed,
+                "aria-label":
+                  (closed ? "Expand " : "Collapse ") + blockName(item),
+                onClick: app.toggleFold.bind(null, id),
+              },
+              icon(closed ? "right" : "down", 13),
+            )
+          : box("indent"),
+        h(
+          "button",
+          {
+            title: caption,
+            "data-node": id,
+            className:
+              "line " + def.category + (selected === id ? " picked" : ""),
+            onClick: select.bind(null, id),
+          },
+          icon(paths[blockKind(item)] ? blockKind(item) : def.icon, 15),
+          h("span", {}, caption),
+        ),
+      ),
+      ...children,
+    );
+    app.outlineRows.set(item, { closed, active, depth, children, element });
+    return element;
+  }
+  function block(id) {
+    const item = nodes[id],
+      children = item.children.map(block),
+      active = selected === id,
+      prev = app.blockRows.get(item);
+    if (prev && prev.active === active && sameChildren(children, prev.children))
+      return prev;
+    const b = blocks[item.type],
+      row =
+        b.container || item.type === "WhenClicked" || item.children.length > 0;
+    const head = prev
+      ? []
+      : [
+          id === root ? null : icon("grip", 16),
+          box(
+            "glyph",
+            icon(paths[blockKind(item)] ? blockKind(item) : b.icon, 17),
+          ),
+          h("strong", {}, blockName(item)),
+          h(
+            "span",
+            { className: "summary", title: blockSummary(item) },
+            blockSummary(item),
+          ),
+          row && item.type !== "WhenClicked"
+            ? h(
+                "small",
+                {
+                  title:
+                    item.children.length === 1
+                      ? "1 attached block"
+                      : item.children.length + " attached blocks",
+                },
+                item.children.length,
+              )
+            : null,
+        ];
+    const title = prev
+      ? prev.title
+      : id === root
+        ? h(
+            "button",
+            { className: "bar", onClick: select.bind(null, id) },
+            ...head,
+          )
+        : h(
+            Drag,
+            { source: id, cls: "bar", onClick: select.bind(null, id) },
+            ...head,
+          );
+    const slot = (i) =>
+      h(
+        Drop,
+        {
+          zone: id + ":" + i,
+          key: "gap" + i,
+          cls: "gap" + (!item.children.length ? " empty" : ""),
+        },
+        !item.children.length
+          ? item.type === "WhenClicked"
+            ? "Drop Set Variable here"
+            : "Drop a block here"
+          : h("span", { className: "snapLine", "aria-hidden": true }),
+      );
+    const gaps = prev
+      ? prev.gaps
+      : row
+        ? Array.from({ length: children.length + 1 }, (_, i) => slot(i))
+        : [];
+    const size = measureBranch(children, row);
+    const element = h(
+      Drop,
+      {
+        zone: id,
+        key: id,
+        cls: "block " + b.category + (selected === id ? " selected" : ""),
+      },
+      title,
+      row ? box("inside", gaps[0], ...blockGroups(children, gaps, size)) : null,
+    );
+    const branch = {
+      active,
+      children,
+      element,
+      title,
+      gaps,
+      size,
+      containsSelection: active || children.some((c) => c.containsSelection),
+    };
+    app.blockRows.set(item, branch);
+    return branch;
+  }
+  function move(index) {
+    dispatch({ type: "move", id: selected, parent: n.parent, index });
+  }
+  function optionName(o, k) {
+    if (k === "level") return "H" + o;
+    if (k === "operation")
+      return { add: "Add", set: "Set value", toggle: "Toggle 0 and 1" }[o];
+    if (typeof o !== "string") return o;
+    if (k === "font")
+      return (
+        {
+          inherit: "Use parent font",
+          "system-ui": "System font",
+          monospace: "Monospace",
+        }[o] || o
+      );
+    if (k === "direction") return o === "row" ? "Horizontal" : "Vertical";
+    return o
+      .replace(/^flex-/, "")
+      .replaceAll("-", " ")
+      .replace(/^./, (c) => c.toUpperCase());
+  }
+  function prop(k) {
+    const value = n.props[k],
+      numeric = typeof value === "number";
+    const [min, max] = limits(k);
+    const attrs = {
+      id: "field-" + k,
+      value,
+      onChange: (e) =>
+        dispatch({
+          type: "setProp",
+          id: selected,
+          key: k,
+          value: numeric
+            ? Math.min(max, Math.max(min, Math.round(Number(e.target.value))))
+            : e.target.value,
+        }),
+    };
+    const title = fieldLabel(n, k);
+    let hint = "";
+    if (
+      (k === "src" || k === "href") &&
+      value &&
+      !blocks[n.type].describe(n.props).attrs[k]
+    ) {
+      hint =
+        k === "href"
+          ? "Use http://, https://, mailto:, tel: or a # link."
+          : n.type === "Image"
+            ? "Use an http://, https:// or image data URL."
+            : "Use a URL starting with http:// or https://.";
+      attrs["aria-invalid"] = true;
+      attrs["aria-describedby"] = attrs.id + "-hint";
+    }
+    if (k === "variable" && n.type === "MakeVariable") {
+      const update = attrs.onChange;
+      attrs.onChange = (e) => {
+        const proposed = e.target.value;
+        if (proposed !== value && vars.includes(proposed))
+          return app.notice(
+            "Another variable on this page already uses that name.",
+          );
+        update(e);
+      };
+    }
+    let field;
+
+    if (k === "pageId") {
+      field = h(
+        "select",
+        attrs,
+        h(
+          "option",
+          { value: "" },
+          n.type === "Link" ? "Custom URL" : "Stay on this page",
+        ),
+        ...project.pages.map((page) =>
+          h("option", { key: page.id, value: page.id }, page.name),
+        ),
+      );
+    } else if (k === "variable" && n.type !== "MakeVariable" && vars.length)
+      field = h(
+        "select",
+        attrs,
+        ...[...new Set([value, ...vars])].map((v) =>
+          h("option", { key: v, value: v }, v || "(unnamed)"),
+        ),
+      );
+    else if (k === "textAlign")
+      field = h(
+        "div",
+        {
+          className: "alignButtons",
+          role: "group",
+          "aria-label": "Text alignment",
+        },
+        ...options[k].map((align) =>
+          h(
+            "button",
+            {
+              type: "button",
+              key: align,
+              title: "Align " + align,
+              "aria-label": "Align " + align,
+              "aria-pressed": value === align,
+              onClick: () =>
+                dispatch({
+                  type: "setProp",
+                  id: selected,
+                  key: k,
+                  value: align,
+                }),
+            },
+            icon(align, 17),
+          ),
+        ),
+      );
+    else if (options[k])
+      field = h(
+        "select",
+        attrs,
+        ...options[k].map((o) =>
+          h("option", { key: o, value: o }, optionName(o, k)),
+        ),
+      );
+    else if (numeric)
+      field = box(
+        "range",
+        h("input", {
+          ...attrs,
+          id: undefined,
+          "aria-label": title + " slider",
+          type: "range",
+          style: { "--progress": ((value - min) / (max - min)) * 100 + "%" },
+          min,
+          max,
+        }),
+        h("input", { ...attrs, type: "number", min, max }),
+      );
+    else if (["text", "items"].includes(k))
+      field = h("textarea", { ...attrs, rows: 2 });
+    else if (isColor(k))
+      field = box(
+        "colourField",
+        h("input", { ...attrs, type: "color" }),
+        h("input", {
+          key: selected + k + value,
+          defaultValue: value,
+          "aria-label": title + " hex",
+          maxLength: 7,
+          onBlur: (e) => {
+            if (/^#[0-9a-f]{6}$/i.test(e.target.value)) attrs.onChange(e);
+            else e.target.value = value;
+          },
+          onKeyDown: (e) => {
+            if (e.key === "Enter") e.target.blur();
+          },
+        }),
+      );
+    else
+      field = h("input", {
+        ...attrs,
+        type: "text",
+        placeholder:
+          k === "href"
+            ? "https://… or mailto:…"
+            : k === "src"
+              ? "https://…"
+              : undefined,
+      });
+    return h(
+      "div",
+      { key: k, className: "field field-" + k },
+      k === "textAlign"
+        ? h("span", {}, "Text alignment")
+        : h("label", { htmlFor: attrs.id }, title),
+      field,
+      hint
+        ? h("small", { id: attrs.id + "-hint", className: "error" }, hint)
+        : null,
+    );
+  }
+  const fieldKeys = Object.keys(n.props).filter((k) =>
+    showField(n, k, project.pages.length),
+  );
+  const layoutKeys = [
+    "width",
+    "height",
+    "padding",
+    "margin",
+    "position",
+    "top",
+    "left",
+    "alignSelf",
+    "textAlign",
+  ];
+  const common = layoutKeys.filter((k) => fieldKeys.includes(k));
+  const unique = fieldKeys.filter((k) => !layoutKeys.includes(k));
+  if (unique.includes("href") && unique.includes("pageId")) {
+    unique.splice(unique.indexOf("pageId"), 1);
+    unique.splice(unique.indexOf("href"), 0, "pageId");
+  }
+  const fields = unique.map(prop);
+  if (common.length && unique.length)
+    fields.push(
+      h(
+        "details",
+        { key: selected, className: "dimensions" },
+        h("summary", {}, "Size, spacing & position"),
+        ...common.map(prop),
+      ),
+    );
+  else fields.push(...common.map(prop));
+
+  async function transfer(fn) {
+    ui({ busy: true });
+    try {
+      await fn();
+    } catch (e) {
+      alert(
+        e.name === "ZodError"
+          ? "Invalid project. Check block types and property values."
+          : e.message,
+      );
+    } finally {
+      ui({ busy: false });
+    }
+  }
+  const filename = project.name.replace(/[^a-z0-9_-]+/gi, "-") || "site";
+  const categoryIcons = {
+    Layout: "grid",
+    Text: "text",
+    Media: "image",
+    Style: "palette",
+    Events: "bolt",
+    State: "memory",
+    Logic: "branch",
+    Saved: "bookmark",
+  };
+  const optionsMenu = (title, glyph, ...items) =>
+    h(
+      "details",
+      { className: "menu" },
+      h("summary", { title, "aria-label": title }, icon(glyph)),
+      box("menuItems", ...items),
+    );
+  const menuAction = (glyph, label, fn, disabled) =>
+    button(glyph, label, fn, disabled, "", label);
+  const fileActions = [
+    ...(!saved
+      ? [
+          h(
+            "p",
+            { className: "saveWarning", role: "alert" },
+            saveMessages[saveIssue],
+          ),
+          saveIssue === "changed"
+            ? menuAction("import", "Open saved version", app.openLatest)
+            : null,
+          saveIssue === "unreadable"
+            ? menuAction(
+                "export",
+                "Download original save",
+                app.downloadOriginal,
+              )
+            : null,
+          menuAction("check", "Save this version", app.saveHere),
+          h("hr", {}),
+        ]
+      : []),
+    menuAction("edit", "Rename project", () => {
+      requestAnimationFrame(() => document.querySelector("#name")?.select());
+    }),
+    menuAction("export", "Download project JSON", () =>
+      download(filename + ".webcraft.json", snapshot(project)),
+    ),
+    menuAction(
+      "import",
+      "Import project",
+      () => document.getElementById("file").click(),
+      busy,
+    ),
+    h("hr", {}),
+    menuAction(day ? "moon" : "sun", day ? "Night theme" : "Day theme", () =>
+      ui({ day: !day }),
+    ),
+    menuAction(
+      muted ? "mute" : "sound",
+      muted ? "Enable sounds" : "Mute sounds",
+      () => ui({ muted: !muted }),
+    ),
+  ];
+  const changeCategory = (key) => {
+    ui({ category: category === key && !query ? "" : key, query: "" });
+    requestAnimationFrame(() => {
+      const panel = document.querySelector(".catalog"),
+        heading = panel?.querySelector('[aria-expanded="true"]');
+      if (heading) panel.scrollTop = heading.offsetTop - 8;
+    });
+  };
+  const savedList = savedBlocks.length
+    ? savedBlocks.map((record, i) =>
+        h(
+          "div",
+          { className: "savedRow", key: i },
+          h(
+            "button",
+            {
+              title: "Insert " + record.name,
+              onClick: () => {
+                command("reuse", record);
+                ui({ pane: "canvas" });
+              },
+            },
+            icon("plus", 16),
+            h("span", {}, record.name, h("small", {}, blockName(record.entry))),
+          ),
+          button("trash", "Remove " + record.name, () =>
+            command("remove", record),
+          ),
+        ),
+      )
+    : [
+        h(
+          "small",
+          { className: "emptyList" },
+          "Use the bookmark in the workbench to save a block here.",
+        ),
+      ];
+  const tileList = box(
+    "tiles",
+    ...matches.map(inventory),
+    matches.length
+      ? null
+      : h(
+          "small",
+          { className: "emptyList" },
+          "No matches. Try another name or clear the search.",
+        ),
+  );
+  function categoryGroup(c) {
+    const opened = c === category;
+    return h(
+      "div",
+      { key: c, className: "group " + c + (opened ? " open" : "") },
+      h(
+        "button",
+        {
+          className: "category",
+          "aria-expanded": opened,
+          onClick: () => changeCategory(c),
+        },
+        icon(categoryIcons[c], 18),
+        c,
+        icon("down", 15),
+      ),
+      opened
+        ? c === "Saved"
+          ? box("collection", ...savedList)
+          : tileList
+        : null,
+    );
+  }
+  const guideOpen = quest !== null;
+  const openQuest = () => {
+    const next = guideOpen ? null : Math.min(3, unlocked);
+    ui({
+      quest: next,
+      query: "",
+      pane: "blocks",
+      focus: false,
+      side: "inventory",
+      category:
+        next === null
+          ? category
+          : blocks[progress(project)[next]?.kind]?.category || "Layout",
+    });
+  };
+  const changePane = (next) =>
+    ui({ pane: next, collapsed: false, focus: false });
+  const editTools = box(
+    "actions",
+    button("duplicate", "Duplicate block", () => command("duplicate"), !parent),
+    button("copy", "Copy block", () => command("copy"), !parent),
+    button("paste", "Paste block", () => command("paste"), !clipboard),
+    button(
+      "bookmark",
+      "Save reusable block",
+      () => {
+        command("save");
+      },
+      !parent,
+    ),
+  );
+
+  function inspectBlock(e) {
+    const id = hoverId(e.target);
+    if (!id) return;
+    select(id);
+    ui({ pane: "edit", focus: false, collapsed: false });
+    requestAnimationFrame(() => {
+      const field = document.querySelector(
+        ".inputs .field :is(textarea,select,input:not([type=range]))",
+      );
+      field?.focus();
+      if (field?.matches("textarea,input[type=text]")) field.select();
+    });
+  }
+  return h(
+    "div",
+    {
+      className: "shell" + (focus ? " focus" : "") + (full ? " expanded" : ""),
+      "data-pane": pane,
+    },
+    h(
+      "header",
+      { inert: full ? "" : undefined },
+      box(
+        "brand",
+        h("img", {
+          src: document.getElementById("brand-mark").href,
+          alt: "",
+        }),
+        h("img", {
+          className: "wordmark",
+          src: document.getElementById("wordmark").href,
+          alt: "WebCraft",
+        }),
+      ),
+      box(
+        "project",
+        h("input", {
+          id: "name",
+          "aria-label": "Project name",
+          value: project.name,
+          placeholder: "Untitled",
+          maxLength: 60,
+          onChange: (e) => dispatch({ type: "rename", value: e.target.value }),
+
+          onKeyDown: (e) => {
+            if (["Enter", "Escape"].includes(e.key)) e.currentTarget.blur();
+          },
+        }),
+        optionsMenu("Project menu", "down", ...fileActions),
+      ),
+      h("input", {
+        id: "file",
+        type: "file",
+        hidden: true,
+        accept: ".json,.zip",
+        onChange: (e) => {
+          const file = e.target.files[0];
+          e.target.value = "";
+          if (file)
+            transfer(async () => {
+              dispatch({ type: "import", project: await readFile(file) });
+              ui({ pane: "canvas" });
+              app.notice("Project opened");
+            });
+        },
+      }),
+      box(
+        "history",
+        button("undo", "Undo", () => dispatch({ type: "undo" }), !undo),
+        button("redo", "Redo", () => dispatch({ type: "redo" }), !redo),
+      ),
+      h(
+        saved ? "div" : "button",
+        {
+          onClick: saved
+            ? undefined
+            : () => document.querySelector(".project summary")?.click(),
+          "aria-label": saved
+            ? undefined
+            : "Unsaved changes. Open save options",
+          className: "saved" + (saved ? "" : " error"),
+          title: saved
+            ? "Saved locally"
+            : saveMessages[saveIssue] + " Open save options.",
+        },
+        icon(saved ? "check" : "info", 15),
+        h("span", {}, saved ? "Saved" : "Unsaved"),
+      ),
+      box(
+        "publish",
+        button(
+          "trophy",
+          "Quests",
+          openQuest,
+          false,
+          "quests" + (guideOpen ? " on" : ""),
+          h("span", {}, "Quests"),
+        ),
+        button(
+          "eye",
+          "Preview",
+          () => ui({ full: true }),
+          false,
+          "secondary",
+          h("span", {}, "Preview"),
+        ),
+        button(
+          "export",
+          "Export ZIP",
+          () =>
+            transfer(async () =>
+              download(filename + ".zip", await buildSite(project, "zip")),
+            ),
+          busy,
+          "primary",
+          h("span", {}, busy ? "Working…" : "Export ZIP"),
+        ),
+      ),
+    ),
+    h(
+      "main",
+      {},
+      h(
+        "aside",
+        { inert: full ? "" : undefined },
+        box(
+          "panels",
+          ...["inventory", "outline"].map((key, i) =>
+            h(
+              "button",
+              {
+                key,
+                "aria-pressed": side === key,
+                onClick: () => ui({ side: key }),
+              },
+              icon(i ? "layers" : "grid", 17),
+              i ? "Outline" : "Inventory",
+            ),
+          ),
+        ),
+        side === "inventory"
+          ? box(
+              "inventory",
+              box(
+                "find",
+                icon("search", 17),
+                h("input", {
+                  className: "search",
+                  type: "search",
+                  placeholder: "Search blocks",
+                  title: "Search all blocks (Ctrl + K)",
+                  "aria-label": "Search all blocks",
+                  value: query,
+                  onChange: (e) => ui({ query: e.target.value }),
+                }),
+                !query ? h("kbd", {}, "Ctrl K") : null,
+              ),
+              box(
+                "catalog",
+                ...(query.trim()
+                  ? [tileList]
+                  : [...categories, "Saved"].map(categoryGroup)),
+              ),
+              guideOpen ? guide(h, app, store.getState()) : null,
+            )
+          : null,
+        side === "outline"
+          ? box(
+              "hierarchy",
+              box("outline", outline(root)),
+              box(
+                "moves",
+                button(
+                  "up",
+                  "Move up",
+                  () => move(pos - 1),
+                  !parent || pos === 0,
+                ),
+                button(
+                  "down",
+                  "Move down",
+                  () => move(pos + 2),
+                  !parent || pos === parent.children.length - 1,
+                ),
+                h(
+                  "select",
+                  {
+                    "aria-label": "Move into block",
+                    disabled: !parent,
+                    value: "",
+                    onChange: (e) => {
+                      if (e.target.value)
+                        dispatch({
+                          type: "move",
+                          id: selected,
+                          parent: e.target.value,
+                        });
+                    },
+                  },
+                  h("option", { value: "" }, "Move into…"),
+                  ...Object.values(pageNodes(project))
+                    .filter((x) =>
+                      blocks[x.type].accepts.includes(blocks[n.type].category),
+                    )
+                    .map((x, i) =>
+                      h(
+                        "option",
+                        {
+                          key: x.id,
+                          value: x.id,
+                          disabled: !!reason(project, selected, x.id),
+                        },
+                        x.id === root
+                          ? "Page"
+                          : blockName(x) +
+                              " " +
+                              (i + 1) +
+                              " · " +
+                              (x.props.text ||
+                                nodes[x.children[0]]?.props.text ||
+                                blockSummary(x)),
+                      ),
+                    ),
+                ),
+              ),
+            )
+          : null,
+      ),
+      h(
+        "section",
+        { inert: full ? "" : undefined },
+        h(
+          "h2",
+          {},
+          button(
+            "panel",
+            "Toggle sidebar",
+            () => ui({ pane: pane === "blocks" ? "canvas" : "blocks" }),
+            false,
+            "drawerToggle",
+          ),
+          icon("cube"),
+          h("span", { className: "benchName" }, "Workbench"),
+          h(PagePicker, {
+            app,
+            project,
+            icon,
+            adding: store.getState().addingPage,
+          }),
+          button(
+            "code",
+            code ? "Close code" : "Blueprint",
+            () => ui({ code: !code }),
+            false,
+            "blueprintToggle" + (code ? " on" : ""),
+            code ? "Close code" : "Blueprint",
+          ),
+        ),
+        h(
+          "div",
+          { className: "canvas", onDoubleClick: inspectBlock },
+          h(
+            "div",
+            { className: "stack", style: { zoom: zoom / 100 } },
+            block(root).element,
+          ),
+        ),
+        h("div", { id: "hint", role: "status" }),
+        box(
+          "benchFooter",
+          h(
+            "nav",
+            { className: "trail", "aria-label": "Selected block path" },
+            ...path.map((t) =>
+              h(
+                "button",
+                {
+                  key: t.id,
+                  "aria-current": t.id === selected ? "location" : undefined,
+                  onClick: () => select(t.id),
+                },
+                blockName(t),
+              ),
+            ),
+          ),
+          editTools,
+        ),
+        box(
+          "zoom",
+          button(
+            "minus",
+            "Zoom out",
+            () => ui({ zoom: zoom - 10 }),
+            zoom <= 50,
+          ),
+          h(
+            "button",
+            {
+              onClick: () => ui({ zoom: 100 }),
+              title: "Reset zoom",
+              "aria-label": "Reset zoom to 100%, currently " + zoom + "%",
+            },
+            zoom + "%",
+          ),
+          button("plus", "Zoom in", () => ui({ zoom: zoom + 10 }), zoom >= 160),
+          button(
+            focus ? "exitFocus" : "arrows",
+            focus ? "Exit focus mode" : "Focus mode",
+            () => ui({ focus: !focus, pane: "canvas" }),
+            false,
+            "focusBtn" + (focus ? " on" : ""),
+          ),
+        ),
+        code
+          ? h(
+              Suspense,
+              {
+                fallback: h(
+                  "div",
+                  { className: "blueprint", role: "status" },
+                  "Loading code…",
+                ),
+              },
+              h(Blueprint, { project, selected, notice: app.notice }),
+            )
+          : null,
+      ),
+      h(
+        "article",
+        { className: collapsed ? "collapsed" : "" },
+        box(
+          "world" + (full ? " full" : ""),
+          h(
+            "h2",
+            {},
+            h("i", { className: "liveDot" }),
+            "World view",
+            box(
+              "devices",
+              ...[
+                ["fit", "Fit", 0],
+                ["desktop", "Desktop", 1280],
+                ["tablet", "Tablet", 768],
+                ["phone", "Phone", 375],
+              ].map(([glyph, name, size]) =>
+                button(
+                  glyph,
+                  name + (size ? " · " + size + " px" : " to panel"),
+                  () => ui({ device: size }),
+                  false,
+                  device === size ? "on" : "",
+                  "",
+                  device === size,
+                ),
+              ),
+              button(
+                full ? "close" : "expand",
+                full ? "Close preview" : "Expand preview",
+                () => ui({ full: !full }),
+              ),
+            ),
+          ),
+          h(Viewport, { width: device }),
+        ),
+        h(
+          "div",
+          { className: "props", inert: full ? "" : undefined },
+          h(
+            "h2",
+            {},
+            h(
+              "button",
+              {
+                className: "collapseProps",
+                "aria-expanded": !collapsed,
+                onClick: () => ui({ collapsed: !collapsed }),
+              },
+              icon("sliders"),
+              "Tinker panel",
+              icon(collapsed ? "up" : "down", 14),
+            ),
+            h("span", { className: "mobileTitle" }, "Tinker panel"),
+            h(
+              "small",
+              { className: "tag " + blocks[n.type].category },
+              blockName(n),
+            ),
+            button(
+              "trash",
+              "Delete block",
+              () => dispatch({ type: "delete", id: selected }),
+              !parent,
+            ),
+          ),
+          box(
+            "inputs",
+            ...modes.map((m) =>
+              h(
+                "small",
+                { key: m.id },
+                blockName(m) +
+                  " · " +
+                  (Object.keys(owners)
+                    .filter((k) => owners[k] === m.id)
+                    .map((k) => styleLabels[k])
+                    .join(", ") || "Overridden"),
+              ),
+            ),
+            n.props.variable !== undefined && !vars.includes(n.props.variable)
+              ? h(
+                  "small",
+                  {},
+                  "This variable starts at 0. Add Make Variable to choose a starting value.",
+                )
+              : null,
+            n.type === "Repeat"
+              ? h(
+                  "small",
+                  {},
+                  "The first 50 lines are used. Add a Text block inside Repeat and enter {{item}} to show each value.",
+                )
+              : null,
+            n.type === "WhenClicked" && !n.children.length
+              ? h(
+                  "small",
+                  {},
+                  "Add Set Variable from State to choose what happens when the button is clicked.",
+                )
+              : null,
+            ...fields,
+            h(
+              "details",
+              { className: "concept", key: "learn" + selected },
+              h("summary", {}, icon("book", 16), "Learn about " + blockName(n)),
+              help.text,
+              " ",
+              h(
+                "a",
+                {
+                  href: help.url,
+                  "aria-label":
+                    "Read the " + blockName(n) + " guide (opens in a new tab)",
+                  target: "_blank",
+                  rel: "noopener noreferrer",
+                },
+                "Read guide ↗",
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+    h(
+      "nav",
+      { className: "compactNav", "aria-label": "Editor panels" },
+      ...[
+        ["blocks", "grid", "Blocks"],
+        ["canvas", "cube", "Build"],
+        ["world", "eye", "View"],
+        ["edit", "sliders", "Edit"],
+      ].map(([key, glyph, name]) =>
+        h(
+          "button",
+          { key, "aria-pressed": key === pane, onClick: () => changePane(key) },
+          icon(glyph),
+          name,
+        ),
+      ),
+    ),
+    message ? h("div", { role: "status", className: "toast" }, message) : null,
+  );
+}

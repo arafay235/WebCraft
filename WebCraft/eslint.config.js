@@ -1,0 +1,2 @@
+import ts from 'typescript-eslint'
+export default [{files:['src/**/*.{ts,js}'],languageOptions:{parser:ts.parser,ecmaVersion:'latest'},rules:{'no-debugger':'error','no-duplicate-case':'error','no-dupe-keys':'error','no-unreachable':'error','eqeqeq':['error','always',{null:'ignore'}]}}]

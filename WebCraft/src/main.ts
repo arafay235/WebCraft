@@ -1,0 +1,107 @@
+import React, { createElement as h, useSyncExternalStore } from "react";
+import { createRoot } from "react-dom/client";
+import { createStore } from "zustand/vanilla";
+import { produce } from "immer";
+import {
+  DndContext,
+  PointerSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+  useDraggable,
+  useDroppable,
+  pointerWithin,
+  rectIntersection,
+  DragOverlay,
+} from "@dnd-kit/core";
+import { setup, view } from "./editor/ui.js";
+import { blocks } from "./blocks/blocks.js";
+import type { BlockDefinition, Kind, Project, Action } from "./types";
+const catalog: Record<Kind, BlockDefinition> = blocks as Record<
+  Kind,
+  BlockDefinition
+>;
+const app = setup(createStore, produce);
+const dispatch: (action: Action) => void = app.dispatch;
+type Children = { children?: React.ReactNode; cls: string };
+function Drag({
+  source,
+  cls,
+  children,
+  onClick,
+}: Children & { source: string; onClick: () => void }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: source,
+  });
+  return h(
+    "button",
+    {
+      ref: setNodeRef,
+      className: cls,
+      onClick,
+      style: { opacity: isDragging ? 0.4 : 1 },
+      ...attributes,
+      ...listeners,
+    },
+    children,
+  );
+}
+function Drop({ zone, cls, children }: Children & { zone: string }) {
+  const { setNodeRef } = useDroppable({ id: zone });
+  return h(
+    "div",
+    { ref: setNodeRef, id: "slot-" + zone, className: cls },
+    children,
+  );
+}
+function Editor() {
+  useSyncExternalStore(app.store.subscribe, app.store.getState);
+  return view(h, Drag, Drop, app);
+}
+// Keep drag sensors independent of edits and selection changes.
+function Workbench() {
+  const [drag, setDrag] = React.useState("");
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor),
+  );
+  const kind = (
+    drag.startsWith("+")
+      ? drag.slice(1)
+      : (app.store.getState() as { project: Project }).project.nodes[drag]?.type
+  ) as Kind;
+  return h(
+    DndContext,
+    {
+      sensors,
+      collisionDetection: (args) => {
+        const hits = args.pointerCoordinates
+          ? pointerWithin(args)
+          : rectIntersection(args);
+        return hits.sort((a, b) => {
+          const x = document.getElementById("slot-" + a.id),
+            y = document.getElementById("slot-" + b.id);
+          return x?.contains(y) ? 1 : y?.contains(x) ? -1 : 0;
+        });
+      },
+      onDragStart: (e) => setDrag(String(e.active.id)),
+      onDragOver: (e) => app.target(e.active.id, e.over?.id),
+      onDragCancel: () => {
+        app.target(null, null);
+        setDrag("");
+      },
+      onDragEnd: (e) => {
+        app.target(e.active.id, e.over?.id, true);
+        setDrag("");
+      },
+    },
+    h(Editor),
+    h(
+      DragOverlay,
+      null,
+      kind && catalog[kind] ? h("div", { className: "ghost" }, kind) : null,
+    ),
+  );
+}
+createRoot(document.getElementById("root")!).render(h(Workbench));
+export { dispatch };
