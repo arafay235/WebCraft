@@ -14,7 +14,16 @@ Inventory and Outline share the left panel. Open a category to see its blocks. T
 
 Use Focus mode beside the zoom controls to hide both side panels. Escape returns to the regular layout. The Tinker panel can also collapse independently. Hover over a block or preview element to find its counterpart. Double-click a workbench block to focus its first editable field. Zoom controls sit in the Workbench toolbar. With the keyboard, use Enter to select or add a block. To move it, press Space, use the arrow keys, then press Space to drop or Escape to cancel.
 
-On tablets, the panel icon in the Workbench header switches between the block library and live preview. On phones, use **Blocks**, **Build**, **View** and **Edit** at the bottom to switch panels. Tap a block in the inventory to add it. Swipe to scroll the workbench. Press and hold a block briefly before dragging to move it. On narrow screens the code icon opens Blueprint.
+On tablets, the panel icon in the Workbench header switches between the block library and live preview.
+
+### Editing on a phone
+
+- **Blocks** keeps categories on the left. Tap an item to add it, or use search across categories. Open **Outline** to move a block to a different container.
+- **Build** lets you select and rearrange blocks. Use the up and down arrows to reorder siblings, or hold a block briefly to drag it. Swipe to scroll. Tap **Add block** inside an empty container to fill it. The **…** menu includes duplicate, copy, paste and save for reuse.
+- **View** lets you tap content such as text or an image to edit it. Page links still navigate. Use the full **Preview** to try the site without editing.
+- **Edit** keeps the page above the controls in portrait and beside them in landscape. Tap another block in the preview to change the selection. Expand the controls for more room, or tap **Done** to return to the previous panel. When the screen gets very short, the fields take priority.
+
+The code icon in **Build** opens Blueprint.
 
 ## Pages and navigation
 

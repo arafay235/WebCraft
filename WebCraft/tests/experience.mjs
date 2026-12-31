@@ -269,6 +269,117 @@ async function mobile() {
   console.log("Quest and workbench bounds passed at", sizes.length, "sizes");
   await p.close();
 }
+async function phoneWorkspace() {
+  const p = await open(phone);
+  const frame = p.frameLocator("iframe");
+  const field = p.locator("#field-text");
+  const category = (name) =>
+    p.locator(".categories").getByRole("button", { name, exact: true }).tap();
+  const insert = (name) =>
+    p.locator(".phoneCatalog .tile").getByText(name, { exact: true }).tap();
+  const checkBounds = async (...selectors) => {
+    const clipped = await p.evaluate(
+      (list) =>
+        list.filter((s) => {
+          const el = document.querySelector(s);
+          const box = el.getBoundingClientRect();
+          return (
+            !box.width ||
+            box.left < -1 ||
+            box.right > innerWidth + 1 ||
+            box.bottom > innerHeight + 1 ||
+            el.scrollWidth > el.clientWidth + 1
+          );
+        }),
+      selectors,
+    );
+    assert.deepEqual(clipped, []);
+  };
+  await tap(p, "Move down");
+  assert.deepEqual((await saved(p)).nodes.intro.children, ["copy", "title"]);
+  await tap(p, "Move up");
+  assert.deepEqual((await saved(p)).nodes.intro.children, ["title", "copy"]);
+  await p.locator(".actions summary").tap();
+  await tap(p, "Duplicate block");
+  assert.equal((await saved(p)).nodes.intro.children.length, 3);
+  await tap(p, "Undo");
+  await tap(p, "Blocks");
+  assert.equal(await p.locator(".categories button").count(), 8);
+  await category("Media");
+  await p.locator(".phoneCatalog .tile.Media").first().waitFor();
+  await category("Layout");
+  await insert("Card");
+  await tap(p, "Add block");
+  await insert("Heading");
+  await tap(p, "Edit");
+  await field.fill("Design on the go");
+  const heading = frame.getByRole("heading", { name: "Design on the go" });
+  await heading.waitFor();
+  assert.ok(
+    await heading.evaluate((el) => {
+      const bounds = el.getBoundingClientRect();
+      return bounds.top >= -1 && bounds.bottom <= innerHeight + 1;
+    }),
+    "live properties should reveal the selected block",
+  );
+  await tap(p, "Expand properties");
+  assert.ok(await p.locator(".world").isHidden());
+  await tap(p, "Show live preview");
+  await heading.waitFor();
+  await tap(p, "Done");
+  await p.locator(".canvas").waitFor();
+  await tap(p, "View");
+  await frame.locator("[data-id=title]").tap();
+  await field.waitFor();
+  assert.equal(await field.inputValue(), "A world of my own");
+  await field.fill("Studio");
+  await frame.getByText("Studio", { exact: true }).waitFor();
+  await frame.locator("[data-id=copy]").tap();
+  await p.waitForFunction(() =>
+    document.querySelector("#field-text")?.value.startsWith("Welcome"),
+  );
+  for (const [w, h] of [
+    [320, 568],
+    [390, 412],
+    [667, 320],
+    [844, 390],
+    [915, 412],
+    [390, 844],
+  ]) {
+    await resize(p, w, h);
+    await checkBounds("header", ".props h2", ".compactNav", ".props");
+    const frameBox = await p.locator(".frame").boundingBox();
+    const fields = await p.locator(".props").boundingBox();
+    if (w < 540 && h <= 480) assert.equal(frameBox, null);
+    else if (w < 540) assert.ok(frameBox.y + frameBox.height <= fields.y + 1);
+    else assert.ok(frameBox.x + frameBox.width <= fields.x + 1);
+  }
+  await tap(p, "Done");
+  await p.locator('.shell[data-pane="world"]').waitFor();
+  await tap(p, "Build");
+  await resize(p, 320, 568);
+  await p.locator(".pages summary").tap();
+  await tap(p, "Duplicate page");
+  await p.getByLabel("Page name", { exact: true }).fill("Second page");
+  await tap(p, "Duplicate");
+  await p.locator(".pages summary").tap();
+  await p.locator(".pageActions").waitFor();
+  await checkBounds(".pageActions", ".pageList", ".pageMenu");
+  await tap(p, "Rename page");
+  await p.getByLabel("Page name", { exact: true }).fill("Team");
+  await tap(p, "Rename");
+  assert.equal((await saved(p)).pages[1].name, "Team");
+  await p.locator(".pages summary").tap();
+  await tap(p, "Delete page");
+  await tap(p, "Delete");
+  assert.equal((await saved(p)).pages.length, 1);
+  await tap(p, "Undo");
+  assert.equal((await saved(p)).pages[1].name, "Team");
+  await p.close();
+  console.log(
+    "Phone inventory, add, reorder, preview editing, rotation, page actions and undo passed",
+  );
+}
 async function keyboard() {
   const p = await open({ viewport: { width: 1366, height: 768 } });
   const copy = p.locator("#slot-copy > .bar");
@@ -331,6 +442,7 @@ async function failedDownload() {
 try {
   await touchGestures();
   await mobile();
+  await phoneWorkspace();
   await keyboard();
   await failedStartup();
   await failedDownload();
