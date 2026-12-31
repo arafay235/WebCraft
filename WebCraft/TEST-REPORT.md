@@ -10,7 +10,7 @@ In the earlier testing round, Node reported 77.51% line, 91.71% branch and 93.57
 
 ## Live desktop and touch review
 
-The [published editor](https://arafay235.github.io/WebCraft/) can now run the same browser checks as the local production build. Tests use isolated browser profiles. The exported React app runs from the downloaded ZIP in a temporary browser fixture.
+The [published editor](https://webcraft.arafay.dev/) can run the same browser checks as the local production build. Tests use isolated browser profiles. The exported React app runs from the downloaded ZIP in a temporary browser fixture.
 
 | Finding | Fix and regression check |
 | --- | --- |
@@ -21,14 +21,27 @@ The [published editor](https://arafay235.github.io/WebCraft/) can now run the sa
 | Enter started dragging instead of activating a block. Preview dropped keyboard focus on close. | Enter selects or inserts, Space starts a keyboard move and Escape cancels it. The test checks that focus returns to Preview. |
 | Phones downloaded a hidden 93,622-byte wordmark. | The image and preload now use the same width condition. Tests check that no request occurs on a phone and that the image loads on a wider display. |
 
-The touch checks use Chromium emulation at twice the normal display density. The browser and page scales match so the preview uses the same coordinates. Physical phone and Safari behavior remain unverified.
+### Mobile editing
+
+The phone tests use Chromium with Pixel settings and Playwright WebKit with iPhone settings. The Chromium tests include continuous swipe and long-press gestures. Both engines exercise taps, editing, navigation, rotation, downloads and recovery. A simulated reduction in visible height covers an on-screen keyboard that leaves the layout viewport unchanged. These tests cannot verify a physical phone, native keyboard, Safari or Android download manager.
+
+| Reproduction | Expected behavior |
+| --- | --- |
+| Tap ordinary text in View, then tap another block. | The first tap opens Edit and the next selects the new block. Links still navigate. |
+| Clear the font size and type 24. Clear it again and leave the field. | The saved size stays at 24. Clearing the input does not save a minimum value. |
+| Tap the slider slightly above the track and edit a hex colour. | The slider has a 44 px touch area. Browsers without a native colour input display a swatch beside the editable hex field. |
+| Open Outline, select a block, edit and return to Blocks. | Hidden outline rows are removed during editing. The selected row is restored on return. |
+| Search at 740 × 190 or create a page with only 290 px visible. | The search result, page name and confirmation controls remain reachable. The new page survives a reload. |
+
+Install the matching WebKit browser once with `node node_modules/playwright-core/cli.js install webkit` to run the optional WebKit checks.
 
 To repeat the live checks from the WebCraft folder, use a new PowerShell session. Close it or clear EDITOR_URL before returning to local tests.
 
 ```powershell
-$env:EDITOR_URL = "https://arafay235.github.io/WebCraft/"
+$env:EDITOR_URL = "https://webcraft.arafay.dev/"
 npm.cmd run test:browser
 npm.cmd run test:experience
+npm.cmd run test:webkit
 $env:PERF_PHONE=1
 npm.cmd run test:performance
 ```

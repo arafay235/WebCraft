@@ -1,4 +1,4 @@
-import { chromium } from "playwright-core";
+import { chromium, devices, webkit } from "playwright-core";
 import { preview } from "vite";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -16,16 +16,20 @@ const server = process.env.EDITOR_URL
 const url = process.env.EDITOR_URL || server.resolvedUrls.local[0];
 // Match Chromium's device scale to the emulated display. Changing just the
 // page scale leaves out-of-process frames at the machine's original scale.
-const browser = await chromium.launch({
-  args: ["--force-device-scale-factor=2"],
-  channel: process.env.BROWSER_CHANNEL || "msedge",
-});
+const useWebKit = process.argv.includes("--webkit");
+const browser = useWebKit
+  ? await webkit.launch()
+  : await chromium.launch({
+      args: ["--force-device-scale-factor=2"],
+      channel: process.env.BROWSER_CHANNEL || "msedge",
+    });
 const errors = [];
 const phone = {
+  ...devices[useWebKit ? "iPhone 13" : "Pixel 7"],
   viewport: { width: 390, height: 844 },
   hasTouch: true,
   isMobile: true,
-  deviceScaleFactor: 2,
+  deviceScaleFactor: useWebKit ? 3 : 2,
   reducedMotion: "reduce",
 };
 async function open(options, seed) {
@@ -380,6 +384,94 @@ async function phoneWorkspace() {
     "Phone inventory, add, reorder, preview editing, rotation, page actions and undo passed",
   );
 }
+async function mobileFields() {
+  const p = await open(phone);
+  await tap(p, "Blocks");
+  await tap(p, "Outline");
+  await p.locator('.line[data-node="title"]').tap();
+  await tap(p, "Edit");
+  assert.equal(await p.locator(".line").count(), 0);
+  const size = p.locator("#field-size");
+  await size.fill("");
+  await size.pressSequentially("24");
+  assert.equal(await size.inputValue(), "24");
+  assert.equal((await saved(p)).nodes.title.props.size, 24);
+  await size.fill("");
+  await size.blur();
+  assert.equal(await size.inputValue(), "24");
+  const slider = p.locator('.range input[type="range"]').first();
+  const box = await slider.boundingBox();
+  assert.ok(box.height >= 40);
+  await p.touchscreen.tap(box.x + box.width / 2, box.y + 10);
+  assert.notEqual(await size.inputValue(), "24");
+  const hex = p.locator(".colourField input").last();
+  await hex.fill("#2266aa");
+  await hex.blur();
+  assert.equal((await saved(p)).nodes.title.props.color, "#2266aa");
+  assert.equal(
+    await p
+      .locator(".colourField input[type=color], .colourField .swatch")
+      .count(),
+    1,
+  );
+  await tap(p, "Blocks");
+  await p.locator('.line.picked[data-node="title"]').waitFor();
+  await tap(p, "Inventory");
+  await resize(p, 740, 190);
+  await p.locator(".search").fill("Heading");
+  const result = p.locator(".tile").getByText("Heading", { exact: true });
+  const bounds = await result.boundingBox();
+  const nav = await p.locator(".compactNav").boundingBox();
+  assert.ok(
+    bounds.y >= 0 && bounds.y + bounds.height <= nav.y,
+    "search result visible with short keyboard viewport",
+  );
+  await result.tap();
+  await resize(p, 390, 664);
+  await p.locator(".pages summary").tap();
+  await tap(p, "New page");
+  const input = p.getByLabel("Page name", { exact: true });
+  await input.fill("Notes");
+  // Also cover keyboards that shrink only the visual viewport. Playwright's
+  // full viewport resize on its own cannot reproduce that geometry.
+  await p.evaluate(() => {
+    Object.defineProperty(visualViewport, "height", {
+      configurable: true,
+      value: 290,
+    });
+    visualViewport.dispatchEvent(new Event("resize"));
+  });
+  async function checkForm(height) {
+    const [menu, field, action] = await Promise.all([
+      p.locator(".pageMenu").boundingBox(),
+      input.boundingBox(),
+      button(p, "Create page").boundingBox(),
+    ]);
+    for (const el of [field, action]) {
+      assert.ok(
+        el.y >= menu.y &&
+          el.y + el.height <= Math.min(height, menu.y + menu.height) + 1,
+        "page form clipped at " + height + "px",
+      );
+    }
+  }
+  await checkForm(290);
+  await p.evaluate(() => {
+    delete visualViewport.height;
+    visualViewport.dispatchEvent(new Event("resize"));
+  });
+  await resize(p, 740, 190);
+  await checkForm(190);
+  await tap(p, "Create page");
+  await resize(p, 390, 844);
+  await p.locator(".pages summary").getByText("Notes").waitFor();
+  await p.reload();
+  await p.locator(".pages summary").getByText("Notes").waitFor();
+  await p.close();
+  console.log(
+    "Number replacement, slider touch area, colour, outline, short search and keyboard page form passed",
+  );
+}
 async function keyboard() {
   const p = await open({ viewport: { width: 1366, height: 768 } });
   const copy = p.locator("#slot-copy > .bar");
@@ -440,9 +532,11 @@ async function failedDownload() {
   );
 }
 try {
-  await touchGestures();
+  // Continuous touch streams use Chromium's CDP. WebKit runs the tap flows.
+  if (!useWebKit) await touchGestures();
   await mobile();
   await phoneWorkspace();
+  await mobileFields();
   await keyboard();
   await failedStartup();
   await failedDownload();
