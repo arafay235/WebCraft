@@ -14,7 +14,14 @@ import {
 } from "./learn.js";
 import { blockGroups, measureBranch } from "./BlockWindow.js";
 import { BlockArt } from "./BlockArt.js";
-import { createElement, lazy, Suspense, useSyncExternalStore } from "react";
+import {
+  createElement,
+  lazy,
+  Suspense,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { phone, watchPhoneViewport } from "./phone.js";
 import {
   blockKind,
   blockName,
@@ -54,10 +61,29 @@ const Blueprint = lazy(() =>
 // Share the preload condition with the rendered wordmark, including on rotation.
 const wordmark = document.getElementById("wordmark");
 const wide = window.matchMedia(wordmark.media);
-// Keep narrow phones and touch phones rotated to landscape in the same workspace.
-const phone = window.matchMedia(
-  "(max-width: 759px), (pointer: coarse) and (max-width: 960px) and (max-height: 520px)",
-);
+const colourProbe = document.createElement("input");
+colourProbe.type = "color";
+const nativeColour = colourProbe.type === "color";
+
+// Clearing the field is part of typing a replacement. Keep the last valid
+// value in the project and restore it if the user leaves the field blank.
+function NumberField({ value, onChange, ...attrs }) {
+  const [cleared, setCleared] = useState(null);
+  return createElement("input", {
+    ...attrs,
+    type: "number",
+    value: cleared === value ? "" : value,
+    onChange: (e) => {
+      if (e.target.value === "") return setCleared(value);
+      setCleared(null);
+      onChange(e);
+    },
+    onBlur: () => setCleared(null),
+    onKeyDown: (e) => {
+      if (e.key === "Enter" && !e.isComposing) e.currentTarget.blur();
+    },
+  });
+}
 function watchWidth(notify) {
   wide.addEventListener("change", notify);
   return () => wide.removeEventListener("change", notify);
@@ -126,6 +152,7 @@ export function setup(createStore, produce) {
     store.setState(patch);
   };
   phone.addEventListener("change", () => ui({ compact: phone.matches }));
+  watchPhoneViewport();
 
   function markIssue(saveIssue) {
     ui({ saved: !saveIssue, saveIssue });
@@ -991,18 +1018,27 @@ export function view(h, Drag, Drop, app) {
           min,
           max,
         }),
-        h("input", { ...attrs, type: "number", min, max }),
+        h(NumberField, { key: selected, ...attrs, min, max }),
       );
     else if (["text", "items"].includes(k))
       field = h("textarea", { ...attrs, rows: 2 });
     else if (isColor(k))
       field = box(
         "colourField",
-        h("input", { ...attrs, type: "color" }),
+        nativeColour
+          ? h("input", { ...attrs, type: "color" })
+          : h("span", {
+              className: "swatch",
+              "aria-hidden": true,
+              style: { backgroundColor: value },
+            }),
         h("input", {
           key: selected + k + value,
+          id: nativeColour ? undefined : attrs.id,
           defaultValue: value,
-          "aria-label": title + " hex",
+          "aria-label": nativeColour ? title + " hex" : undefined,
+          spellCheck: false,
+          autoCapitalize: "none",
           maxLength: 7,
           onBlur: (e) => {
             if (/^#[0-9a-f]{6}$/i.test(e.target.value)) attrs.onChange(e);
@@ -1458,7 +1494,7 @@ export function view(h, Drag, Drop, app) {
               guideOpen ? guide(h, app, store.getState()) : null,
             )
           : null,
-        side === "outline"
+        side === "outline" && (!compact || pane === "blocks")
           ? box(
               "hierarchy",
               box("outline", outline(root)),

@@ -264,7 +264,9 @@ function runtime(defs, bind) {
   document.onkeydown = (e) => {
     if (e.key === "Escape") parent.postMessage({ type: "exit" }, "*");
   };
-  document.onclick = (e) => {
+  // WebKit can omit clicks on plain text and images when the only
+  // listener is on document. The body stays mounted across refreshes.
+  document.body.onclick = (e) => {
     const link = e.target.closest("a");
     if (link) e.preventDefault();
     const id = e.target.closest("[data-id]")?.dataset.id;
@@ -284,7 +286,7 @@ function runtime(defs, bind) {
   parent.postMessage({ type: "ready" }, "*");
 }
 export const baseCSS =
-  "body{margin:0;background:white;font:16px/1.4 system-ui}*{box-sizing:border-box}";
+  "body{margin:0;background:white;font:16px/1.4 system-ui,-apple-system,sans-serif}*{box-sizing:border-box}";
 export const navigationCSS =
   ".wc-nav{position:relative;max-height:min(120px,34vh);overflow-y:auto;display:flex;flex-wrap:wrap;gap:4px;padding:10px 16px;background:white;border-bottom:1px solid #e3e9ef}.wc-nav a{padding:7px 12px;border-radius:7px;color:#405167;text-decoration:none;font-size:14px;font-weight:600;overflow-wrap:anywhere}.wc-nav a:hover:not([aria-current]){background:#f2f5f8}.wc-nav [aria-current=page]{background:#def5f1;color:#00695f}";
 export const frame =
