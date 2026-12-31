@@ -8,6 +8,32 @@ All 37 model, file and preview tests passed with no skips in the performance rev
 
 In the earlier testing round, Node reported 77.51% line, 91.71% branch and 93.57% function coverage for the source modules loaded by the model and file tests. The measurement excludes code that runs only in the browser, including most editor interactions. It cannot be read as a percentage of the whole application tested.
 
+## Live desktop and touch review
+
+The [published editor](https://arafay235.github.io/WebCraft/) can now run the same browser checks as the local production build. Tests use isolated browser profiles. The exported React app runs from the downloaded ZIP in a temporary browser fixture.
+
+| Finding | Fix and regression check |
+| --- | --- |
+| A swipe over a block could change the order of the page. | A swipe scrolls without changing the saved tree. A 300 ms hold starts a deliberate touch drag. Tests check both gestures and undo. |
+| Quest controls extended behind the navigation at 667 by 320. | Landscape phones use adjacent inventory and quest panels. Other short layouts allow scrolling. Checks cover 17 sizes in portrait and landscape. |
+| Floating zoom covered blocks on smaller screens. | The workbench toolbar contains zoom, the page picker and Blueprint. Tests check the controls for overlap. |
+| Losing the connection during the first Blueprint download blanked the editor. | A message stays in the code panel. The test blocks only that download, continues editing, reconnects and checks the saved text and code on reload. |
+| Enter started dragging instead of activating a block. Preview dropped keyboard focus on close. | Enter selects or inserts, Space starts a keyboard move and Escape cancels it. The test checks that focus returns to Preview. |
+| Phones downloaded a hidden 93,622-byte wordmark. | The image and preload now use the same width condition. Tests check that no request occurs on a phone and that the image loads on a wider display. |
+
+The touch checks use Chromium emulation at twice the normal display density. The browser and page scales match so the preview uses the same coordinates. Physical phone and Safari behavior remain unverified.
+
+To repeat the live checks from the WebCraft folder, use a new PowerShell session. Close it or clear EDITOR_URL before returning to local tests.
+
+```powershell
+$env:EDITOR_URL = "https://arafay235.github.io/WebCraft/"
+npm.cmd run test:browser
+npm.cmd run test:experience
+npm.cmd run test:performance
+```
+
+The performance script reports load events, transfer sizes and editing times. Before these fixes, on the published site with 12 pages and 2,150 blocks, the median selection took 6.6 ms and the median text input through layout took 17.3 ms. There were 500 blocks on the active page and nine samples per measurement. Results depend on network conditions, cache and machine load.
+
 ## Logic and wording review
 
 - Checked the names of all 30 block types in Outline, Workbench, the selection path, the Tinker panel and the corresponding help. Compared 242 displayed field labels across the test project with the block settings. Checked the controls for changing orientation, variable operations and link types separately.
@@ -91,6 +117,7 @@ npm.cmd test
 npm.cmd run build
 npm.cmd run offline
 npm.cmd run test:browser
+npm.cmd run test:experience
 npm.cmd run test:performance
 ```
 

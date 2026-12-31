@@ -49,11 +49,13 @@ const median = (a) => [...a].sort((a, b) => a - b)[Math.floor(a.length / 2)];
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || "msedge",
 });
-const server = await preview({
-  configFile: false,
-  preview: { host: "127.0.0.1", port: 5397, strictPort: true },
-  build: { outDir: process.env.PERF_BUILD || "dist" },
-});
+const server = process.env.EDITOR_URL
+  ? null
+  : await preview({
+      configFile: false,
+      preview: { host: "127.0.0.1", port: 5397, strictPort: true },
+      build: { outDir: process.env.PERF_BUILD || "dist" },
+    });
 const errors = [];
 async function open(site) {
   const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -64,14 +66,14 @@ async function open(site) {
       ({ site, key }) => {
         if (
           window === top &&
-          location.protocol === "http:" &&
+          ["http:", "https:"].includes(location.protocol) &&
           !localStorage.getItem(key)
         )
           localStorage.setItem(key, JSON.stringify(site));
       },
       { site, key },
     );
-  await p.goto(server.resolvedUrls.local[0]);
+  await p.goto(process.env.EDITOR_URL || server.resolvedUrls.local[0]);
   await p.frameLocator("iframe").locator("main").waitFor();
   await p.evaluate(() =>
     Promise.all(
@@ -90,6 +92,10 @@ try {
           .getEntriesByType("resource")
           .filter((r) => r.name.startsWith(location.origin));
         return {
+          transfer: resources.reduce(
+            (n, r) => n + r.transferSize,
+            performance.getEntriesByType("navigation")[0].transferSize,
+          ),
           load: Math.round(
             performance.getEntriesByType("navigation")[0].loadEventEnd,
           ),
@@ -304,5 +310,5 @@ try {
   console.log("Navigation, preview and saved edits verified.");
 } finally {
   await browser.close();
-  await server.close();
+  await server?.close();
 }

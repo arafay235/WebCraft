@@ -17,7 +17,9 @@ try {
     errors.push(d.message());
     d.dismiss();
   });
-  await editor.goto(pathToFileURL("offline.html").href);
+  await editor.goto(
+    process.env.EDITOR_URL || pathToFileURL("offline.html").href,
+  );
   const frame = editor.frameLocator("iframe");
   const click = (name) =>
     editor.getByRole("button", { name, exact: true }).click();

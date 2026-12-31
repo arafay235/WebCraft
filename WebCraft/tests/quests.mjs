@@ -18,7 +18,7 @@ try {
     errors.push(d.message());
     d.dismiss();
   });
-  await p.goto(pathToFileURL("offline.html").href);
+  await p.goto(process.env.EDITOR_URL || pathToFileURL("offline.html").href);
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   // Begin without any example content.
   await click("Outline");

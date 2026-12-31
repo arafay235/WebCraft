@@ -9,6 +9,7 @@
     "preview": "vite preview --host 127.0.0.1 --open",
     "test": "node --test tests/*.test.js",
     "lint": "eslint src",
+    "test:experience": "node tests/experience.mjs",
     "test:performance": "node tests/performance.mjs",
     "test:browser": "node tests/browser.mjs && node tests/quests.mjs && node tests/navigation.mjs && node tests/parity.mjs && node tests/recovery.mjs && node tests/clarity.mjs",
     "offline": "node ../WebCraft-tools/offline.mjs",

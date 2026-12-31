@@ -12,9 +12,9 @@ Build a website visually and export a standalone Vite + React app. Keep WebCraft
 
 Inventory and Outline share the left panel. Open a category to see its blocks. The arrow next to the project name opens the project menu for file operations, sound and theme. New installations start in day mode. Your saved theme takes precedence.
 
-Use Focus mode beside the zoom controls to hide both side panels. Escape returns to the regular layout. The Tinker panel can also collapse independently. Hover over a block or preview element to find its counterpart. Double-click a workbench block to focus its first editable field.
+Use Focus mode beside the zoom controls to hide both side panels. Escape returns to the regular layout. The Tinker panel can also collapse independently. Hover over a block or preview element to find its counterpart. Double-click a workbench block to focus its first editable field. Zoom controls sit in the Workbench toolbar. With the keyboard, use Enter to select or add a block. To move it, press Space, use the arrow keys, then press Space to drop or Escape to cancel.
 
-On tablets, the panel icon in the Workbench header switches between the block library and live preview. On phones, use **Blocks**, **Build**, **View** and **Edit** at the bottom to switch panels. Tap a block in the inventory to add it.
+On tablets, the panel icon in the Workbench header switches between the block library and live preview. On phones, use **Blocks**, **Build**, **View** and **Edit** at the bottom to switch panels. Tap a block in the inventory to add it. Swipe to scroll the workbench. Press and hold a block briefly before dragging to move it. On narrow screens the code icon opens Blueprint.
 
 ## Pages and navigation
 
@@ -78,7 +78,7 @@ See the [test report](TEST-REPORT.md) for browser coverage, fixes, known limits 
 
 ## Development and hosting
 
-From WebCraft run `npm ci`, `npm test`, `npm run lint`, `npm run build` and `npm run offline`. Run `npm run test:browser` with Microsoft Edge installed after building both editions. Set EXPORTED to the local URL of an exported starter project to compare its rendered layout as well.
+From WebCraft run `npm ci`, `npm test`, `npm run lint`, `npm run build` and `npm run offline`. Run `npm run test:browser` and `npm run test:experience` with Microsoft Edge installed after building both editions. To test the published site instead, set EDITOR_URL to the full GitHub Pages URL in a fresh terminal. Set EXPORTED to the local URL of an exported starter project to compare its rendered layout as well.
 
 After building, run `npm run test:performance` to measure startup, editing and switching pages in an isolated Edge profile. The [test report](TEST-REPORT.md) includes larger test settings.
 

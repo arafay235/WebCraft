@@ -2,15 +2,16 @@ import { chromium } from "playwright-core";
 import { preview } from "vite";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-const server = await preview({
-  preview: { host: "127.0.0.1", port: 5290, strictPort: true },
-});
+const server = process.env.EDITOR_URL
+  ? null
+  : await preview({
+      preview: { host: "127.0.0.1", port: 5290, strictPort: true },
+    });
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 try {
-  for (const url of [
-    "http://127.0.0.1:5290",
-    pathToFileURL("offline.html").href,
-  ]) {
+  for (const url of process.env.EDITOR_URL
+    ? [process.env.EDITOR_URL]
+    : ["http://127.0.0.1:5290", pathToFileURL("offline.html").href]) {
     const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     p.setDefaultTimeout(15000);
     p.setDefaultNavigationTimeout(60000);
@@ -220,5 +221,5 @@ try {
   }
 } finally {
   await browser.close();
-  await server.close();
+  await server?.close();
 }
