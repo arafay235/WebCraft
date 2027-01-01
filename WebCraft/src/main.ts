@@ -4,7 +4,6 @@ import { createStore } from "zustand/vanilla";
 import { Immer } from "immer";
 import {
   DndContext,
-  MouseSensor,
   TouchSensor,
   KeyboardSensor,
   useSensor,
@@ -41,6 +40,7 @@ function Drag({
     "button",
     {
       ref: setNodeRef,
+      "data-source": source,
       className: cls,
       onClick,
       style: { opacity: isDragging ? 0.4 : 1 },
@@ -66,7 +66,6 @@ function Editor() {
 function Workbench() {
   const [drag, setDrag] = React.useState("");
   const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     // A scroll must never reorder the user's site. Only a deliberate hold starts a touch drag.
     useSensor(TouchSensor, {
       activationConstraint: { delay: 300, tolerance: 8 },

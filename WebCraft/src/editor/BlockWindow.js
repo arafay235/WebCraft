@@ -28,35 +28,46 @@ function count({ leaves, rows, empty }) {
 function elements(group, start, slot) {
   return group.flatMap((c, i) => [c.element, slot(start + i + 1)]);
 }
+// Keep the selected group mounted so programmatic selection can scroll to
+// it immediately. Keyboard focus must also survive scrolling away.
+export function useRowWindow(height, selected) {
+  const host = useRef(null);
+  const [visible, setVisible] = useState(false);
+  const [focused, setFocused] = useState(false);
+  useLayoutEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => setVisible(entry.isIntersecting),
+      {
+        root: host.current.closest(".canvas, .outline"),
+        rootMargin: "1100px 0px",
+      },
+    );
+    observer.observe(host.current);
+    return () => observer.disconnect();
+  }, []);
+  const show = visible || focused || selected;
+  return [
+    show,
+    {
+      ref: host,
+      style: show ? undefined : { height },
+      onFocus: () => setFocused(true),
+      onBlur: (event) => {
+        if (!event.currentTarget.contains(event.relatedTarget))
+          setFocused(false);
+      },
+    },
+  ];
+}
 const BlockWindow = memo(
   function BlockWindow({ height, group, start, slot }) {
-    const host = useRef(null);
-    const [visible, setVisible] = useState(false);
-    const [focused, setFocused] = useState(false);
-    useLayoutEffect(() => {
-      const observer = new IntersectionObserver(
-        ([entry]) => setVisible(entry.isIntersecting),
-        {
-          root: host.current.closest(".canvas"),
-          rootMargin: "1100px 0px",
-        },
-      );
-      observer.observe(host.current);
-      return () => observer.disconnect();
-    }, []);
-    const show = visible || focused || group.some((c) => c.containsSelection);
+    const [show, props] = useRowWindow(
+      height,
+      group.some((c) => c.containsSelection),
+    );
     return h(
       "div",
-      {
-        ref: host,
-        className: "blockWindow",
-        style: show ? undefined : { height },
-        onFocus: () => setFocused(true),
-        onBlur: (event) => {
-          if (!event.currentTarget.contains(event.relatedTarget))
-            setFocused(false);
-        },
-      },
+      { ...props, className: "blockWindow" },
       show ? elements(group, start, slot) : null,
     );
   },

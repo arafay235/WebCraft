@@ -29,7 +29,8 @@ function schemaFor(kind) {
 const nodeSchema = z.strictObject({
   id: z.string().regex(/^[\w-]{1,100}$/),
   type: z.enum(Object.keys(blocks)),
-  props: z.object({}).passthrough(),
+  // The type-specific strict schema below validates and copies these once.
+  props: z.unknown(),
   children: z.array(z.unknown()).default([]),
 });
 export { projectData, snapshot } from "./snapshot.js";

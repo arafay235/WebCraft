@@ -179,6 +179,57 @@ function runtime(defs, bind) {
     return el;
   }
 
+  // Each ordinary layout block has a single DOM parent. A move changes
+  // only its position. Keep all unrelated media, text and scroll state.
+  function move({ id, parent, index }, modeChanged) {
+    const nodes = project.nodes;
+    const source = nodes[id],
+      before = nodes[source.parent],
+      after = nodes[parent];
+    before.children.splice(before.children.indexOf(id), 1);
+    after.children.splice(index, 0, id);
+    source.parent = parent;
+
+    // Repeats can render several copies. Logic, modifiers and variables can
+    // change the appearance or behaviour of other blocks when moved.
+    const layout = (node) => {
+      if (blocks[node.type].category !== "Layout") return false;
+      for (let p = node; p; p = nodes[p.parent])
+        if (p.type === "Repeat") return false;
+      return true;
+    };
+    if (
+      !modeChanged &&
+      !ctx.vars.size &&
+      layout(before) &&
+      layout(after) &&
+      !ctx.attached(source) &&
+      blocks[source.type].category !== "Style"
+    ) {
+      const find = (key) =>
+        document.querySelector('[data-id="' + CSS.escape(key) + '"]');
+      const el = find(id),
+        host = find(parent);
+      if (el && host) {
+        let next = null;
+        for (let i = index + 1; i < after.children.length; i++) {
+          const child = nodes[after.children[i]];
+          if (blocks[child.type].category === "Style" || ctx.attached(child))
+            continue;
+          next = find(child.id);
+          if (next) break;
+        }
+        if (!next || next.parentNode === host) {
+          host.insertBefore(el, next);
+          highlight();
+          return;
+        }
+      }
+    }
+    ctx = bind(project);
+    refresh();
+  }
+
   function hoverTarget(target) {
     return target?.closest?.("[data-id]")?.dataset.id || "";
   }
@@ -205,7 +256,7 @@ function runtime(defs, bind) {
     if (e.source !== parent) return;
     const data = e.data;
     if (data?.type === "hover") return mark("linked", data.id);
-    if (!["update", "patch", "selection"].includes(data?.type)) return;
+    if (!["update", "patch", "move", "selection"].includes(data?.type)) return;
     if (!project && data.type !== "update") return;
     selection = data.selected;
     follow = data.follow;
@@ -225,6 +276,7 @@ function runtime(defs, bind) {
       highlight();
       return;
     }
+    if (data.type === "move") return move(data, modeChanged);
     if (data.type === "patch") {
       const node = data.node;
       project.nodes[node.id] = node;

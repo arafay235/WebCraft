@@ -764,6 +764,7 @@ kbd {
 }
 /* Outline and learning */
 .outline {
+  --outline-height: 37px;
   flex: 1;
   overflow: auto;
   padding: 16px 10px;
@@ -1185,6 +1186,10 @@ section h2 {
 .invalid {
   outline-color: var(--danger) !important;
   background: color-mix(in srgb, var(--danger) 12%, var(--panel));
+}
+.canvas.dragging {
+  cursor: grabbing;
+  user-select: none;
 }
 .ghost.held {
   pointer-events: none;
@@ -2166,6 +2171,9 @@ input[type="color"]::-webkit-color-swatch {
   .moves select,
   .branch .line {
     min-height: 44px;
+  }
+  .outline {
+    --outline-height: 44px;
   }
   .moves button {
     width: 44px;

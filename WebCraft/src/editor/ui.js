@@ -1,7 +1,7 @@
 import { previewSender } from "./preview.js";
 import { projectStorage } from "./autosave.js";
 import { PagePicker } from "./PagePicker.js";
-import { pageNodes, belongs } from "./pages.js";
+import { belongs } from "./pages.js";
 import {
   categories,
   levels,
@@ -12,16 +12,19 @@ import {
   blockHelp,
   progress,
 } from "./learn.js";
-import { blockGroups, measureBranch } from "./BlockWindow.js";
+import { blockGroups, measureBranch, useRowWindow } from "./BlockWindow.js";
 import { BlockArt } from "./BlockArt.js";
 import {
   createElement,
   lazy,
+  memo,
   Suspense,
+  useMemo,
   useState,
   useSyncExternalStore,
 } from "react";
-import { phone, phoneDrag, watchPhoneViewport } from "./phone.js";
+import { blockDrag } from "./drag.js";
+import { phone, watchPhoneViewport } from "./phone.js";
 import {
   blockKind,
   blockName,
@@ -36,7 +39,7 @@ import {
 import { buildSite } from "../codegen/jobs.js";
 import { download, readFile, snapshot } from "../codegen/files.js";
 import { blocks } from "../blocks/blocks.js";
-import { reason, key, controller } from "./model.js";
+import { reason, key, controller, movedBlock } from "./model.js";
 import { paths } from "./icons.js";
 import { Viewport } from "./Viewport.js";
 import { library } from "./library.js";
@@ -371,6 +374,8 @@ export function setup(createStore, produce) {
       if (
         state.full !== prev.full ||
         state.project.root !== prev.project.root ||
+        state.selected !== prev.selected ||
+        movedBlock(prev.project.nodes, state.project.nodes) ||
         inspectorChanged
       )
         send();
@@ -525,9 +530,8 @@ export function setup(createStore, produce) {
     });
   }
   return {
-    bindTouch: phoneDrag(target),
+    bindDrag: blockDrag(target),
     blockRows: new WeakMap(),
-    outlineRows: new WeakMap(),
     toggleFold,
     select,
     store,
@@ -704,6 +708,246 @@ function renderBlock(
     row ? box("inside", slot(0), ...blockGroups(children, slot, size)) : null,
   );
 }
+
+function editHost(nodes, n) {
+  let host = n;
+  while (
+    host.parent &&
+    (blocks[host.type].category === "Style" ||
+      ["MakeVariable", "SetVariable", "WhenClicked"].includes(host.type))
+  )
+    host = nodes[host.parent];
+  return host;
+}
+
+// Keep inventory controls independent of the selected block. Resolve the
+// destination when the user clicks, including after an undo or page switch.
+const TileList = memo(function TileList({
+  app,
+  Drag,
+  query,
+  rail,
+  activeCategory,
+  free,
+  compact,
+  unlocked,
+  goal,
+}) {
+  const h = createElement;
+  const matches = Object.keys(blocks).filter((k) =>
+    query.trim()
+      ? (
+          k +
+          " " +
+          blockName(k) +
+          " " +
+          blocks[k].hint +
+          " " +
+          blocks[k].category
+        )
+          .toLowerCase()
+          .includes(query.trim().toLowerCase())
+      : blocks[k].category === activeCategory,
+  );
+
+  function insert(kind) {
+    const { ui, dispatch } = app;
+    const { project, selected, quest } = app.store.getState();
+    const { nodes, root } = project;
+    const n = nodes[selected],
+      parent = nodes[n.parent],
+      host = editHost(nodes, n);
+    const current = quest === null ? null : progress(project)[quest];
+    if (kind === "Page")
+      return ui({ addingPage: true, pane: "canvas", code: false, query: "" });
+    let target = host;
+    if (kind === "MakeVariable") target = nodes[root];
+    else if (kind === "SetVariable")
+      target = n.type === "SetVariable" ? parent : n;
+    else if (
+      kind !== "WhenClicked" &&
+      blocks[kind].category !== "Style" &&
+      !blocks[host.type].container
+    )
+      target = nodes[host.parent];
+    if (current?.kind === kind && !current.edit) target = nodes[current.parent];
+    const error = reason(project, undefined, target?.id, kind);
+    if (error) return app.notice(error);
+    dispatch({ type: "add", kind, parent: target.id });
+    if (quest === null)
+      ui({ pane: "canvas", code: false, ...(compact && { query: "" }) });
+    else app.notice(blockName(kind) + " added");
+  }
+  function inventory(kind) {
+    const b = blocks[kind];
+
+    const locked = !free && levels[b.category] > unlocked;
+    const title = blockName(kind);
+    const cls =
+      "tile " +
+      b.category +
+      (goal === kind ? " goal" : "") +
+      (locked ? " locked" : "") +
+      (kind === "Page" ? " newPage" : "");
+    const draggable = !compact && !locked && kind !== "Page";
+    const onClick = locked
+      ? () => app.notice("Complete the next quest or enable Free build.")
+      : () => insert(kind);
+    return h(
+      draggable ? Drag : "button",
+      draggable
+        ? { key: kind, source: "+" + kind, cls, onClick }
+        : { key: kind, className: cls, onClick },
+      box(
+        "badge",
+        b.category === "Layout"
+          ? h(BlockArt, { kind })
+          : icon(paths[kind] ? kind : b.icon, 27),
+      ),
+      box(
+        "details",
+        h("strong", {}, title),
+        h(
+          "small",
+          {},
+          locked
+            ? "Level " + (1 + levels[b.category])
+            : rail
+              ? b.hint
+              : b.category,
+        ),
+      ),
+      icon(locked ? "lock" : "plus", 14),
+      h(
+        "span",
+        { className: "tip", role: "tooltip" },
+        locked ? "Unlock in Quests" : b.hint,
+      ),
+    );
+  }
+
+  return box(
+    "tiles",
+    ...matches.map(inventory),
+    matches.length
+      ? null
+      : h(
+          "small",
+          { className: "emptyList" },
+          "No matches. Try another name or clear the search.",
+        ),
+  );
+});
+
+function moveTargets(nodes, root, category) {
+  const targets = [];
+  function visit(id) {
+    const node = nodes[id];
+    if (blocks[node.type].accepts.includes(category)) targets.push(node);
+    for (const child of node.children) visit(child);
+  }
+  visit(root);
+  return targets;
+}
+
+function Dimensions({ renderFields }) {
+  const [opened, setOpened] = useState(false);
+  return createElement(
+    "details",
+    {
+      className: "dimensions",
+      onToggle: (event) => {
+        if (event.currentTarget.open) setOpened(true);
+      },
+    },
+    createElement("summary", {}, "Size, spacing & position"),
+    ...(opened ? renderFields() : []),
+  );
+}
+
+function outlineRow({ item, depth, closed }, selected, app) {
+  const h = createElement,
+    id = item.id,
+    def = blocks[item.type];
+  const caption = blockName(item) + " · " + blockSummary(item);
+  return h(
+    "div",
+    { key: id, className: "branch", style: { paddingLeft: depth * 13 } },
+    item.children.length
+      ? h(
+          "button",
+          {
+            "aria-expanded": !closed,
+            "aria-label": (closed ? "Expand " : "Collapse ") + blockName(item),
+            onClick: app.toggleFold.bind(null, id),
+          },
+          icon(closed ? "right" : "down", 13),
+        )
+      : box("indent"),
+    h(
+      "button",
+      {
+        title: caption,
+        "data-node": id,
+        className: "line " + def.category + (selected === id ? " picked" : ""),
+        onClick: app.select.bind(null, id),
+      },
+      icon(paths[blockKind(item)] ? blockKind(item) : def.icon, 15),
+      h("span", {}, caption),
+    ),
+  );
+}
+// Flatten just the expanded rows. The outline and workbench scroll separately,
+// so they have separate visibility windows and share the focus rules.
+const OutlineGroup = memo(
+  function OutlineGroup({ rows, selected, app }) {
+    const [show, props] = useRowWindow(
+      "calc(" + rows.length + " * var(--outline-height))",
+      !!selected,
+    );
+    return createElement(
+      "div",
+      props,
+      show ? rows.map((row) => outlineRow(row, selected, app)) : null,
+    );
+  },
+  (a, b) =>
+    a.selected === b.selected &&
+    a.rows.length === b.rows.length &&
+    a.rows.every(({ item, depth, closed }, i) => {
+      const row = b.rows[i];
+      return item === row.item && depth === row.depth && closed === row.closed;
+    }),
+);
+function Outline({ app, nodes, root, selected, folded }) {
+  const groups = useMemo(() => {
+    const closedIds = new Set(folded),
+      rows = [];
+    function visit(id, depth) {
+      const item = nodes[id],
+        closed = closedIds.has(id);
+      rows.push({ item, depth, closed });
+      if (!closed) for (const child of item.children) visit(child, depth + 1);
+    }
+    visit(root, 0);
+    if (rows.length < 100) return [rows];
+    const groups = [];
+    for (let i = 0; i < rows.length; i += 32)
+      groups.push(rows.slice(i, i + 32));
+    return groups;
+  }, [nodes, root, folded]);
+  if (groups.length === 1)
+    return groups[0].map((row) => outlineRow(row, selected, app));
+  return groups.map((rows, i) =>
+    createElement(OutlineGroup, {
+      key: i,
+      rows,
+      app,
+      selected: rows.some((row) => row.item.id === selected) ? selected : null,
+    }),
+  );
+}
+
 export function view(h, Drag, Drop, app) {
   const { store, dispatch, ui, command } = app;
   const {
@@ -765,13 +1009,7 @@ export function view(h, Drag, Drop, app) {
       label,
     );
   const { select } = app;
-  let host = n;
-  while (
-    host.parent &&
-    (blocks[host.type].category === "Style" ||
-      ["MakeVariable", "SetVariable", "WhenClicked"].includes(host.type))
-  )
-    host = nodes[host.parent];
+  const host = editHost(nodes, n);
   const current = quest === null ? null : progress(project)[quest];
   const unlocked = level(earned);
   const showProps = !compact || pane === "edit";
@@ -793,159 +1031,31 @@ export function view(h, Drag, Drop, app) {
     modes.length && blocks[host.type].describe(host.props, modes).owners;
   const rail = compact && quest === null;
   const activeCategory = category || (rail ? "Layout" : "");
-  const matches = !showInventory
-    ? []
-    : Object.keys(blocks).filter((k) =>
-        query.trim()
-          ? (
-              k +
-              " " +
-              blockName(k) +
-              " " +
-              blocks[k].hint +
-              " " +
-              blocks[k].category
-            )
-              .toLowerCase()
-              .includes(query.trim().toLowerCase())
-          : blocks[k].category === activeCategory,
-      );
-
-  function insert(kind) {
-    if (kind === "Page")
-      return ui({ addingPage: true, pane: "canvas", code: false, query: "" });
-    let target = host;
-    if (kind === "MakeVariable") target = nodes[root];
-    else if (kind === "SetVariable")
-      target = n.type === "SetVariable" ? parent : n;
-    else if (
-      kind !== "WhenClicked" &&
-      blocks[kind].category !== "Style" &&
-      !blocks[host.type].container
-    )
-      target = nodes[host.parent];
-    if (current?.kind === kind && !current.edit) target = nodes[current.parent];
-    const error = reason(project, undefined, target?.id, kind);
-    if (error) return app.notice(error);
-    dispatch({ type: "add", kind, parent: target.id });
-    if (quest === null)
-      ui({ pane: "canvas", code: false, ...(compact && { query: "" }) });
-    else app.notice(blockName(kind) + " added");
-  }
-  function inventory(kind) {
-    const b = blocks[kind];
-
-    const locked = !free && levels[b.category] > unlocked;
-    const title = blockName(kind);
-    const cls =
-      "tile " +
-      b.category +
-      (current?.kind === kind ? " goal" : "") +
-      (locked ? " locked" : "") +
-      (kind === "Page" ? " newPage" : "");
-    const draggable = !compact && !locked && kind !== "Page";
-    const onClick = locked
-      ? () => app.notice("Complete the next quest or enable Free build.")
-      : () => insert(kind);
-    return h(
-      draggable ? Drag : "button",
-      draggable
-        ? { key: kind, source: "+" + kind, cls, onClick }
-        : { key: kind, className: cls, onClick },
-      box(
-        "badge",
-        b.category === "Layout"
-          ? h(BlockArt, { kind })
-          : icon(paths[kind] ? kind : b.icon, 27),
-      ),
-      box(
-        "details",
-        h("strong", {}, title),
-        h(
-          "small",
-          {},
-          locked
-            ? "Level " + (1 + levels[b.category])
-            : rail
-              ? b.hint
-              : b.category,
-        ),
-      ),
-      icon(locked ? "lock" : "plus", 14),
-      h(
-        "span",
-        { className: "tip", role: "tooltip" },
-        locked ? "Unlock in Quests" : b.hint,
-      ),
-    );
-  }
-
   const path = [];
   for (let t = n; t; t = nodes[t.parent]) path.unshift(t);
   const selectedPath = new Set(path);
-  const sameTree = app.renderedNodes === nodes && app.renderedRoot === root;
+  // An ordinary selection only changes the two selection paths. A known move
+  // also affects the two parent chains, including when restored by undo.
+  const moving =
+    app.renderedRoot === root && movedBlock(app.renderedNodes, nodes);
+  const reuse =
+    app.renderedRoot === root && (app.renderedNodes === nodes || moving);
+  const changedPath = new Set(selectedPath);
+  if (moving) {
+    for (const map of [app.renderedNodes, nodes]) {
+      for (let item = map[moving]; item; item = map[item.parent])
+        changedPath.add(nodes[item.id]);
+    }
+  }
   // Immer preserves untouched node identities. Also compare child elements so
   // an edit or selection inside a deeply nested branch reaches its ancestors.
   const sameChildren = (a, b) =>
     a.length === b.length && a.every((child, i) => child === b[i]);
-  const collapsedIds = new Set(folded);
-  function outline(id, depth = 0) {
-    const item = nodes[id],
-      def = blocks[item.type],
-      closed = collapsedIds.has(id),
-      active = selected === id,
-      children = closed ? [] : item.children.map((c) => outline(c, depth + 1)),
-      prev = app.outlineRows.get(item);
-    if (
-      prev &&
-      prev.closed === closed &&
-      prev.active === active &&
-      prev.depth === depth &&
-      sameChildren(children, prev.children)
-    )
-      return prev.element;
-    const caption = blockName(item) + " · " + blockSummary(item);
-    const element = h(
-      "div",
-      { key: id },
-      h(
-        "div",
-        { className: "branch", style: { paddingLeft: depth * 13 } },
-        item.children.length
-          ? h(
-              "button",
-              {
-                "aria-expanded": !closed,
-                "aria-label":
-                  (closed ? "Expand " : "Collapse ") + blockName(item),
-                onClick: app.toggleFold.bind(null, id),
-              },
-              icon(closed ? "right" : "down", 13),
-            )
-          : box("indent"),
-        h(
-          "button",
-          {
-            title: caption,
-            "data-node": id,
-            className:
-              "line " + def.category + (selected === id ? " picked" : ""),
-            onClick: select.bind(null, id),
-          },
-          icon(paths[blockKind(item)] ? blockKind(item) : def.icon, 15),
-          h("span", {}, caption),
-        ),
-      ),
-      ...children,
-    );
-    app.outlineRows.set(item, { closed, active, depth, children, element });
-    return element;
-  }
   function block(id) {
     const item = nodes[id],
       active = selected === id,
       prev = app.blockRows.get(item);
-    if (sameTree && prev && !prev.containsSelection && !selectedPath.has(item))
+    if (reuse && prev && !prev.containsSelection && !changedPath.has(item))
       return prev;
     const children = item.children.map(block);
     if (prev && prev.active === active && sameChildren(children, prev.children))
@@ -1182,12 +1292,7 @@ export function view(h, Drag, Drop, app) {
   const fields = unique.map(prop);
   if (common.length && unique.length)
     fields.push(
-      h(
-        "details",
-        { key: selected, className: "dimensions" },
-        h("summary", {}, "Size, spacing & position"),
-        ...common.map(prop),
-      ),
+      h(Dimensions, { key: selected, renderFields: () => common.map(prop) }),
     );
   else fields.push(...common.map(prop));
 
@@ -1320,17 +1425,17 @@ export function view(h, Drag, Drop, app) {
                 : "Use the bookmark in the workbench to save a block here.",
             ),
           ];
-  const tileList = box(
-    "tiles",
-    ...matches.map(inventory),
-    matches.length
-      ? null
-      : h(
-          "small",
-          { className: "emptyList" },
-          "No matches. Try another name or clear the search.",
-        ),
-  );
+  const tileList = h(TileList, {
+    app,
+    Drag,
+    query,
+    rail,
+    activeCategory,
+    free,
+    compact,
+    unlocked,
+    goal: current?.kind,
+  });
   function categoryGroup(c) {
     const opened = c === category;
     return h(
@@ -1597,7 +1702,10 @@ export function view(h, Drag, Drop, app) {
         side === "outline" && (!compact || pane === "blocks")
           ? box(
               "hierarchy",
-              box("outline", outline(root)),
+              box(
+                "outline",
+                h(Outline, { app, nodes, root, selected, folded }),
+              ),
               box(
                 "moves",
                 ...moveTools,
@@ -1617,11 +1725,8 @@ export function view(h, Drag, Drop, app) {
                     },
                   },
                   h("option", { value: "" }, "Move into…"),
-                  ...Object.values(pageNodes(project))
-                    .filter((x) =>
-                      blocks[x.type].accepts.includes(blocks[n.type].category),
-                    )
-                    .map((x, i) =>
+                  ...moveTargets(nodes, root, blocks[n.type].category).map(
+                    (x, i) =>
                       h(
                         "option",
                         {
@@ -1639,7 +1744,7 @@ export function view(h, Drag, Drop, app) {
                                 nodes[x.children[0]]?.props.text ||
                                 blockSummary(x)),
                       ),
-                    ),
+                  ),
                 ),
               ),
             )
@@ -1713,7 +1818,7 @@ export function view(h, Drag, Drop, app) {
           "div",
           {
             className: "canvas",
-            ref: app.bindTouch,
+            ref: app.bindDrag,
             onDoubleClick: inspectBlock,
           },
           h("div", { className: "stack", style: { zoom: zoom / 100 } }, tree),

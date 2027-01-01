@@ -1,4 +1,5 @@
-import { pageNodes } from "./pages.js";
+import { movedBlock } from "./model.js";
+import { belongs, pageNodes } from "./pages.js";
 
 // Compare against the last message, since several edits can share one timer.
 // Immer retains references for untouched nodes and child lists.
@@ -16,8 +17,18 @@ export function previewSender() {
       previous.navigation === navigation
     ) {
       if (sameTree) return { type: "selection" };
+      const id = movedBlock(previous.nodes, nodes);
+      if (id && belongs(project, id)) {
+        const parent = nodes[id].parent;
+        return {
+          type: "move",
+          id,
+          parent,
+          index: nodes[parent].children.indexOf(id),
+        };
+      }
       // A branch cannot enter or leave the page without changing a child list.
-      // Only patch one non-structural edit. Moves, imports and grouped edits
+      // Only patch one non-structural edit. Imports and grouped edits
       // take the normal full-page path.
       let changed;
       for (const id of active) {

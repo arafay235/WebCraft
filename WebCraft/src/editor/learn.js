@@ -1,3 +1,4 @@
+import { movedBlock } from "./model.js";
 import { blockName, blockKind } from "./fields.js";
 import { blocks } from "../blocks/blocks.js";
 export const categories = [
@@ -177,12 +178,20 @@ export function progress({ nodes, root }) {
       (h) => h.props.text.trim() && h.props.text.trim() !== "About me",
     );
   // Keep the styling and image tasks on the same profile card.
-  const score = (c) =>
-    Number(profile(c)) * 16 +
-    Number(has(c, "Paragraph")) * 8 +
-    Number(has(c, "Heading")) * 4 +
-    Number(has(c, "Colour")) * 2 +
-    Number(has(c, "Image"));
+  // Each criterion contributes once even when a card has duplicate children.
+  function score(card) {
+    let value = 0;
+    for (const id of card.children) {
+      const { type, props } = nodes[id];
+      if (type === "Heading") {
+        value |= 4;
+        if (props.text.trim() && props.text.trim() !== "About me") value |= 16;
+      } else if (type === "Paragraph") value |= 8;
+      else if (type === "Colour") value |= 2;
+      else if (type === "Image") value |= 1;
+    }
+    return value;
+  }
   let card,
     best = -1;
   for (const c of cards) {
@@ -350,6 +359,8 @@ export function learning(store) {
     if (project !== prev.project) {
       if (
         !muted &&
+        project.nodes !== prev.project.nodes &&
+        !movedBlock(prev.project.nodes, project.nodes) &&
         Object.keys(project.nodes).length >
           Object.keys(prev.project.nodes).length
       )

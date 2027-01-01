@@ -99,6 +99,17 @@ export function reason(project, id, parent, kind) {
           ". Choose a container.";
   return "";
 }
+// Associate an exact pair of snapshots with its one changed location. Weak
+// keys let undo history expire normally. A skipped edit cannot match a pair.
+const moves = new WeakMap();
+function rememberMove(from, to, id) {
+  if (!moves.has(from)) moves.set(from, new WeakMap());
+  moves.get(from).set(to, id);
+}
+export function movedBlock(from, to) {
+  return moves.get(from)?.get(to);
+}
+
 // Moves only change the source and destination lists and, when crossing
 // containers, the moved block. Validate against the current snapshot and
 // copy those records directly to keep drag/drop independent of other pages.
@@ -238,6 +249,8 @@ export function controller(store, produce, storage) {
         const changes = moveChanges(project, a);
         if (!changes) return;
         next = { ...project, nodes: { ...project.nodes, ...changes } };
+        rememberMove(project.nodes, next.nodes, a.id);
+        rememberMove(next.nodes, project.nodes, a.id);
       } else if (a.type === "import") next = a.project;
       else next = produce(project, (draft) => change(draft, a));
       if (
