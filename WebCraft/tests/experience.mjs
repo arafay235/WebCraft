@@ -85,7 +85,8 @@ async function touchGestures() {
   const touch = (type, x, y) =>
     cdp.send("Input.dispatchTouchEvent", {
       type,
-      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+      touchPoints:
+        type === "touchEnd" || type === "touchCancel" ? [] : [{ x, y }],
     });
   const bar = p.locator("#slot-t0 > .bar");
   const y = (await bar.boundingBox()).y + 24;
@@ -120,7 +121,18 @@ async function touchGestures() {
     (await saved(p)).nodes.page.children,
     site.nodes.page.children,
   );
-  console.log("Swipe scroll, long-press drag and undo passed");
+  await bar.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await touch("touchStart", 150, (await bar.boundingBox()).y + 20);
+  await p.locator(".ghost").waitFor();
+  await touch("touchMove", 150, gap.y + gap.height / 2);
+  await p.locator('[id="slot-page:4"].valid').waitFor();
+  await touch("touchCancel");
+  await p.locator(".ghost").waitFor({ state: "detached" });
+  assert.deepEqual(
+    (await saved(p)).nodes.page.children,
+    site.nodes.page.children,
+  );
+  console.log("Swipe scroll, long-press drag, undo and cancelled drop passed");
   await p.close();
 }
 async function mobile() {
@@ -135,10 +147,14 @@ async function mobile() {
     await p.evaluate(() =>
       performance
         .getEntriesByType("resource")
-        .some((e) => e.name.includes("brand-name-")),
+        .some((e) => /brand-(name|mark)-/.test(e.name)),
     ),
     false,
   );
+  await p
+    .locator(".brand img")
+    .first()
+    .evaluate((img) => img.decode());
   await tap(p, "Zoom in");
   await p.getByTitle("Reset zoom").tap();
   await tap(p, "Blocks");

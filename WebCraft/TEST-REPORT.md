@@ -2,7 +2,28 @@
 
 I tested the editor with fresh browser profiles and disposable projects. The checks used the production build, the offline HTML file, a downloaded React ZIP and a separately installed copy of that ZIP. They ran locally on Windows with Node 24.19.0 and npm 12.2.3.
 
-## Results
+## Large projects on phones
+
+All 40 model, storage, file and preview tests passed in the mobile performance review. The new storage tests compare each immediate save with the full project, exercise imports with reused IDs and check that a drag leaves other pages and the undo history intact.
+
+The following sample used the local production build in Chrome with a 390 by 844 touch viewport, a fourfold CPU slowdown, a 4 Mbps download limit and 80 ms of latency. The starter workbench opened in 3.79 seconds. Both large projects transferred 183 KB on initial load and mounted 30 workbench blocks near the starting position. The projects contained text and nested cards, with page roots included in the totals.
+
+| Pages | Total blocks | Active page | First frame with blocks | Select | Reorder | Reorder after visiting View |
+| --- | --- | --- | --- | --- | --- | --- |
+| 12 | 2,150 | 500 | 5.29 s | 33 ms | 49 ms | 43 ms |
+| 3 | 3,000 | 2,800 | 5.69 s | 23 ms | 99 ms | 154 ms |
+
+The interaction columns show the median of nine button actions measured through layout after one warm-up. The test also reports time through the next animation frame, including the worst sample across all ten actions. The slowest reorder reached the next frame in 211 ms on the 12-page site and 269 ms on the 3-page site. These numbers vary with host load. A separate long-press gesture uses ten touch updates and checks the saved order, preview order, undo, page change and reload. Its duration includes browser automation overhead. The regular touch suite also checks swipes and cancelled drags.
+
+To repeat these tests and a third case with 3,000 blocks over 100 pages, run these commands from WebCraft in PowerShell with Chrome installed. Omit PERF_LIMIT for just the starter and 12-page cases. Set EDITOR_URL to the deployed URL to test a published build in a temporary browser profile.
+
+```powershell
+npm.cmd run build
+$env:PERF_LIMIT = "1"
+npm.cmd run test:phone-performance
+```
+
+## Earlier results
 
 All 37 model, file and preview tests passed with no skips in the performance review. Lint, the production build, the offline bundle and all six Edge browser scripts passed. The label and recovery checks in tests/clarity.mjs also passed in Chrome. The browser checks below include the earlier full testing round. The standalone installation and Firefox checks were part of that earlier round.
 
@@ -151,6 +172,6 @@ To repeat the independent build check, set `PARITY_ZIP` to a new output file bef
 
 ## Scope and remaining checks
 
-These were automated checks on one Windows installation. Phone and tablet tests used browser emulation. Physical devices, Safari, screen-reader usability, live third-party map and video services, and a deployed public host remain unverified. The [beginner study](USABILITY.md) still requires real participants. No participant results were assumed.
+These were automated checks on one Windows installation. Phone and tablet tests used browser emulation. Physical devices, Safari, screen-reader usability and live third-party map and video services remain unverified. The [beginner study](USABILITY.md) still requires real participants. No participant results were assumed.
 
 The production build emitted non-blocking warnings about comments in Zod. npm reported that it skipped the esbuild post-install script in the temporary ZIP installation. The installed build tool still produced a working site on this machine.
