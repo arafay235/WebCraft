@@ -2,6 +2,28 @@
 
 I tested the editor with fresh browser profiles and disposable projects. The checks used the production build, the offline HTML file, a downloaded React ZIP and a separately installed copy of that ZIP. They ran locally on Windows with Node 24.19.0 and npm 12.2.3.
 
+## Large projects on desktop
+
+The desktop stress test uses a fresh Chrome profile at 1440 by 900, with the live preview visible. It applies a twofold CPU slowdown, a 10 Mbps download limit and 40 ms latency. The starter transferred 208 KB in the local production build, including fonts and both header images. The previous release transferred 349 KB under the same settings.
+
+| Pages | Total blocks | Active page | First workbench frame | Select | Outline move | Mouse drag through saved drop |
+| --- | --- | --- | --- | --- | --- | --- |
+| 12 | 2,150 | 500 | 2.11 s | 23 ms | 37 ms | 1,005 ms |
+| 3 | 3,000 | 2,800 | 2.22 s | 21 ms | 56 ms | 815 ms |
+| 100 | 3,000 | 525 | 2.26 s | 22 ms | 39 ms | 811 ms |
+
+These local samples depend on machine load. The first frame measurement ends when the workbench has mounted a child block. Selection and Outline timings are medians through layout for nine actions after one warm-up. Mouse timings include 18 separate automated pointer updates, waiting for a valid target and checking the saved order. They measure the whole gesture, including automation overhead. The untimed checks also cover cancelling with Escape, moving between containers, preserving unrelated preview elements through moves and undo, switching to the last page and reloading.
+
+A separate run without throttling measured 7.2 ms median selection time with 2,800 active blocks. Only 30 workbench blocks initially mounted. The test scrolled to a distant block, selected it from the preview and Outline, dragged a block in a newly visible section, then verified that a React export and a concurrent edit retained their respective versions.
+
+Run these commands in PowerShell from WebCraft with Chrome installed. Leave PERF_LIMIT unset for only the starter and 12-page project. Set EDITOR_URL to the published editor to check a deployment.
+
+```powershell
+npm.cmd run build
+$env:PERF_LIMIT = "1"
+npm.cmd run test:desktop-performance
+```
+
 ## Large projects on phones
 
 All 40 model, storage, file and preview tests passed in the mobile performance review. The new storage tests compare each immediate save with the full project, exercise imports with reused IDs and check that a drag leaves other pages and the undo history intact.

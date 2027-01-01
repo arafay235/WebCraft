@@ -12,6 +12,7 @@
     "test:experience": "node tests/experience.mjs",
     "test:webkit": "node tests/experience.mjs --webkit",
     "test:performance": "node tests/performance.mjs",
+    "test:desktop-performance": "node tests/desktopPerformance.mjs",
     "test:phone-performance": "node tests/mobilePerformance.mjs",
     "test:browser": "node tests/browser.mjs && node tests/quests.mjs && node tests/navigation.mjs && node tests/parity.mjs && node tests/recovery.mjs && node tests/clarity.mjs",
     "offline": "node ../WebCraft-tools/offline.mjs",

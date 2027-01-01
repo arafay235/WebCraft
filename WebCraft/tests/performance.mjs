@@ -295,6 +295,8 @@ try {
       assert.equal(reordered[2], "b0-" + (middle + 1));
       await p.getByRole("button", { name: "Undo", exact: true }).click();
       await p.getByRole("button", { name: "Outline", exact: true }).click();
+      const outline = p.locator(".outline");
+      await outline.evaluate((el) => (el.scrollTop = el.scrollHeight));
       await p.locator('[data-node="' + tail + '"]').click();
       await p.locator("#slot-" + tail + ".selected > .bar").waitFor();
       await p.getByRole("button", { name: "Inventory", exact: true }).click();

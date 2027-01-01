@@ -163,6 +163,11 @@ try {
       await editor.locator(".concept a").getAttribute("href"),
       blockHelp(node).url,
     );
+    const dimensions = editor.locator(".dimensions");
+    if (await dimensions.count()) {
+      await dimensions.locator("summary").click();
+      await dimensions.locator(".field").first().waitFor();
+    }
     const shown = await editor
       .locator(".inputs .field")
       .evaluateAll((fields) =>

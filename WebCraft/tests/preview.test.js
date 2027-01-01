@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { produce } from "immer";
-import { initial, change } from "../src/editor/model.js";
+import { initial, change, controller } from "../src/editor/model.js";
 import { previewSender } from "../src/editor/preview.js";
 
 const edit = (site, id, value) =>
@@ -52,4 +52,43 @@ test("preview resynchronizes after coalesced edits, moves, undo, and page switch
   const menu = send({ ...home, navigation: false });
   assert.equal(menu.type, "update");
   assert.equal(menu.reset, false, "menu changes preserve counters");
+});
+
+test("single moves, undo and redo send exact positions while skipped edits resync", () => {
+  const project = initial();
+  const state = { project, selected: "copy" };
+  const dispatch = controller(
+    { getState: () => state, setState: (patch) => Object.assign(state, patch) },
+    produce,
+    { setItem() {} },
+  );
+  const send = previewSender();
+  const originalIndex = project.nodes.intro.children.indexOf("copy");
+  send(state.project);
+  const move = { type: "move", id: "copy", parent: "page", index: 0 };
+  dispatch(move);
+  assert.deepEqual(send(state.project), move);
+  dispatch({ type: "undo" });
+  assert.deepEqual(send(state.project), {
+    type: "move",
+    id: "copy",
+    parent: "intro",
+    index: originalIndex,
+  });
+  dispatch({ type: "redo" });
+  assert.deepEqual(send(state.project), move);
+  dispatch({ ...move, index: 2 });
+  assert.deepEqual(send(state.project), { ...move, index: 1 });
+  dispatch({
+    type: "setProp",
+    id: "copy",
+    key: "text",
+    value: "Change before moving",
+  });
+  dispatch(move);
+  const update = send(state.project);
+  assert.equal(update.type, "update");
+  assert.equal(update.project.nodes.copy.props.text, "Change before moving");
+  assert.equal(update.project.nodes.page.children[0], "copy");
+  assert.equal(send(state.project, true).type, "update");
 });
