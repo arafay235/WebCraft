@@ -1,5 +1,4 @@
 import { blockName, blockKind } from "./fields.js";
-import { pageNodes } from "./pages.js";
 import { blocks } from "../blocks/blocks.js";
 export const categories = [
   "Layout",
@@ -162,7 +161,13 @@ export function blockHelp(node) {
 }
 
 export function progress({ nodes, root }) {
-  const all = Object.values(pageNodes({ nodes, root }));
+  const all = [];
+  function walk(id) {
+    const node = nodes[id];
+    all.push(node);
+    for (const child of node.children) walk(child);
+  }
+  walk(root);
   const children = (n, type) =>
     n ? n.children.map((k) => nodes[k]).filter((c) => c.type === type) : [];
   const cards = all.filter((n) => n.type === "Card");

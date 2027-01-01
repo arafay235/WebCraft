@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>WebCraft • Workbench</title>
-<link rel="icon" type="image/png" href="./resources/favicon.png">
-<link rel="preload" as="image" id="brand-mark" href="./resources/brand-mark.webp">
+<link rel="icon" id="small-mark" type="image/png" href="./resources/favicon.png">
+<link rel="preload" as="image" id="brand-mark" media="(min-width: 760px) and (pointer: fine), (min-width: 760px) and (min-height: 521px), (min-width: 961px)" href="./resources/brand-mark.webp">
 <link rel="preload" as="image" id="wordmark" media="(width > 960px)" href="./resources/brand-name.webp">
 <link rel="stylesheet" href="./src/editor/style.css">
 </head>
 <body>
 <div id="root">
 <div class="opening" role="status">
-<img src="./resources/brand-mark.webp" alt="" width="48" height="48">
+<picture><source media="(max-width: 759px), (pointer: coarse) and (max-width: 960px) and (max-height: 520px)" srcset="./resources/favicon.png"><img src="./resources/brand-mark.webp" alt="" width="48" height="48"></picture>
 <strong>Opening WebCraft…</strong>
 <a href="">Reload editor</a>
 <noscript>Enable JavaScript to use WebCraft.</noscript>

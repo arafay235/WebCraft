@@ -1,7 +1,7 @@
 import React, { createElement as h, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { createStore } from "zustand/vanilla";
-import { produce } from "immer";
+import { Immer } from "immer";
 import {
   DndContext,
   MouseSensor,
@@ -22,7 +22,10 @@ const catalog: Record<Kind, BlockDefinition> = blocks as Record<
   Kind,
   BlockDefinition
 >;
-const app = setup(createStore, produce);
+// The controller only writes through drafts. Avoid recursively freezing every
+// page of a restored project on the first drag or edit.
+const editor = new Immer({ autoFreeze: false });
+const app = setup(createStore, editor.produce);
 const dispatch: (action: Action) => void = app.dispatch;
 type Children = { children?: React.ReactNode; cls: string };
 function Drag({

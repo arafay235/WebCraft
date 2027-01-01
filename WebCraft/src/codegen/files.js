@@ -14,7 +14,7 @@ function schemaFor(kind) {
     const [min, max] = limits(key);
     shape[key] = (
       options[key]
-        ? z.union(options[key].map((o) => z.literal(o)))
+        ? z.literal(options[key])
         : isColor(key)
           ? z.string().regex(/^#[0-9a-f]{6}$/i)
           : typeof value === "number"

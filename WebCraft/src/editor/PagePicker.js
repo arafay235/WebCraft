@@ -22,10 +22,11 @@ export function PagePicker({ app, project, icon, adding }) {
   const page = currentPage(project);
   const multiple = project.pages.length > 1;
   const home = project.pages[0];
-  const capacityError = pageCapacityError(project, mode);
+  const capacityError = mode && pageCapacityError(project, mode);
   const error =
     capacityError ||
-    nameError(project, name, mode === "renamePage" ? page.id : undefined);
+    (mode &&
+      nameError(project, name, mode === "renamePage" ? page.id : undefined));
   function start(action) {
     setName(
       action === "renamePage"

@@ -1,4 +1,10 @@
-import { createElement as h, useLayoutEffect, useRef, useState } from "react";
+import {
+  createElement as h,
+  memo,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 // Groups share the bar, border and spacing measurements used by the workbench.
 // Each child includes its following gap. Containers also include the first gap.
@@ -19,42 +25,50 @@ function count({ leaves, rows, empty }) {
   return leaves + rows + empty;
 }
 
-function BlockWindow({ height, selected, children }) {
-  const host = useRef(null);
-  const [visible, setVisible] = useState(false);
-  const [focused, setFocused] = useState(false);
-  useLayoutEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => setVisible(entry.isIntersecting),
-      {
-        root: host.current.closest(".canvas"),
-        rootMargin: "1100px 0px",
-      },
-    );
-    observer.observe(host.current);
-    return () => observer.disconnect();
-  }, []);
-  const show = selected || focused || visible;
-  return h(
-    "div",
-    {
-      ref: host,
-      className: "blockWindow",
-      style: show ? undefined : { height },
-      onFocus: () => setFocused(true),
-      onBlur: (event) => {
-        if (!event.currentTarget.contains(event.relatedTarget))
-          setFocused(false);
-      },
-    },
-    show ? children : null,
-  );
+function elements(group, start, slot) {
+  return group.flatMap((c, i) => [c.element, slot(start + i + 1)]);
 }
+const BlockWindow = memo(
+  function BlockWindow({ height, group, start, slot }) {
+    const host = useRef(null);
+    const [visible, setVisible] = useState(false);
+    const [focused, setFocused] = useState(false);
+    useLayoutEffect(() => {
+      const observer = new IntersectionObserver(
+        ([entry]) => setVisible(entry.isIntersecting),
+        {
+          root: host.current.closest(".canvas"),
+          rootMargin: "1100px 0px",
+        },
+      );
+      observer.observe(host.current);
+      return () => observer.disconnect();
+    }, []);
+    const show = visible || focused || group.some((c) => c.containsSelection);
+    return h(
+      "div",
+      {
+        ref: host,
+        className: "blockWindow",
+        style: show ? undefined : { height },
+        onFocus: () => setFocused(true),
+        onBlur: (event) => {
+          if (!event.currentTarget.contains(event.relatedTarget))
+            setFocused(false);
+        },
+      },
+      show ? elements(group, start, slot) : null,
+    );
+  },
+  (a, b) =>
+    a.start === b.start &&
+    a.group.length === b.group.length &&
+    a.group.every((row, i) => row === b.group[i]),
+);
 
-export function blockGroups(children, gaps, size) {
-  const elements = (group, start) =>
-    group.flatMap((c, i) => [c.element, gaps[start + i + 1]]);
-  if (count(size) < 80 || children.length < 2) return elements(children, 0);
+export function blockGroups(children, slot, size) {
+  if (count(size) < 80 || children.length < 2)
+    return elements(children, 0, slot);
   const groups = [];
   let start = 0;
   while (start < children.length) {
@@ -67,10 +81,9 @@ export function blockGroups(children, gaps, size) {
       end++;
     }
     const group = children.slice(start, end);
-    const content = elements(group, start);
     if (length >= 80) {
       // A large single subtree handles its own groups.
-      groups.push(...content);
+      groups.push(...elements(group, start, slot));
     } else {
       const { leaves, rows, empty } = measureBranch(group);
       const height =
@@ -82,15 +95,13 @@ export function blockGroups(children, gaps, size) {
         empty +
         " * var(--empty-size))";
       groups.push(
-        h(
-          BlockWindow,
-          {
-            key: "window:" + start,
-            height,
-            selected: group.some((c) => c.containsSelection),
-          },
-          ...content,
-        ),
+        h(BlockWindow, {
+          key: "window:" + start,
+          height,
+          group,
+          start,
+          slot,
+        }),
       );
     }
     start = end;

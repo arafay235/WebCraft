@@ -1,4 +1,5 @@
 import { blockName } from "./fields.js";
+import { saveEncoder } from "./encodeSave.js";
 import {
   MAX_DEPTH,
   MAX_BLOCKS,
@@ -98,7 +99,40 @@ export function reason(project, id, parent, kind) {
           ". Choose a container.";
   return "";
 }
+// Moves only change the source and destination lists and, when crossing
+// containers, the moved block. Validate against the current snapshot and
+// copy those records directly to keep drag/drop independent of other pages.
+function moveChanges(p, { id, parent, index }) {
+  if (!belongs(p, id) || reason(p, id, parent)) return null;
+  const node = p.nodes[id],
+    from = p.nodes[node.parent],
+    to = p.nodes[parent];
+  const at = from.children.indexOf(id);
+  index = Math.max(
+    0,
+    Math.min(index ?? to.children.length, to.children.length),
+  );
+  if (from === to) {
+    // Either gap touching the original block leaves it in place.
+    if (at < index) index--;
+    if (at === index) return null;
+  }
+  const before = from.children.slice();
+  before.splice(at, 1);
+  const after = from === to ? before : to.children.slice();
+  after.splice(index, 0, id);
+  const changes = { [from.id]: { ...from, children: before } };
+  if (from !== to) {
+    changes[to.id] = { ...to, children: after };
+    changes[id] = { ...node, parent };
+  }
+  return changes;
+}
 export function change(p, a) {
+  if (a.type === "move") {
+    Object.assign(p.nodes, moveChanges(p, a));
+    return;
+  }
   if (
     [
       "switchPage",
@@ -112,8 +146,7 @@ export function change(p, a) {
   )
     return changePages(p, a);
   if (a.type === "add" && (!a.id || a.id in p.nodes)) return;
-  if (["setProp", "delete", "move"].includes(a.type) && !belongs(p, a.id))
-    return;
+  if (["setProp", "delete"].includes(a.type) && !belongs(p, a.id)) return;
   const nodes = p.nodes,
     n = nodes[a.id];
   if (a.type === "rename") {
@@ -154,19 +187,8 @@ export function change(p, a) {
   }
   if (reason(p, a.id, a.parent, a.kind)) return;
   const list = nodes[a.parent].children;
-  let index = a.index ?? list.length;
-  if (a.type === "move") {
-    const old = nodes[n.parent].children,
-      at = old.indexOf(n.id);
-    index = Math.max(0, Math.min(index, list.length));
-    if (n.parent === a.parent) {
-      if (at < index) index--;
-      // The gaps immediately before and after a block keep its existing position.
-      if (index === at) return;
-    }
-    old.splice(at, 1);
-    n.parent = a.parent;
-  } else if (a.type === "add") {
+  const index = a.index ?? list.length;
+  if (a.type === "add") {
     nodes[a.id] = {
       id: a.id,
       type: a.kind,
@@ -188,6 +210,7 @@ export function change(p, a) {
   list.splice(index, 0, a.id);
 }
 export function controller(store, produce, storage) {
+  const encodeSave = saveEncoder(store.getState().project.nodes);
   let past = [],
     future = [],
     last = "",
@@ -210,10 +233,13 @@ export function controller(store, produce, storage) {
     } else {
       if (a.type === "add") a.id = crypto.randomUUID();
 
-      const next =
-        a.type === "import"
-          ? a.project
-          : produce(project, (draft) => change(draft, a));
+      let next;
+      if (a.type === "move") {
+        const changes = moveChanges(project, a);
+        if (!changes) return;
+        next = { ...project, nodes: { ...project.nodes, ...changes } };
+      } else if (a.type === "import") next = a.project;
+      else next = produce(project, (draft) => change(draft, a));
       if (
         project === next ||
         (a.type === "import" &&
@@ -244,7 +270,7 @@ export function controller(store, produce, storage) {
     }
     let saveIssue = "";
     try {
-      storage.setItem(key, JSON.stringify(project));
+      storage.setItem(key, encodeSave(project));
     } catch {
       saveIssue = storage?.issue || "unavailable";
     }

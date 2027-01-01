@@ -21,7 +21,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { phone, watchPhoneViewport } from "./phone.js";
+import { phone, phoneDrag, watchPhoneViewport } from "./phone.js";
 import {
   blockKind,
   blockName,
@@ -240,8 +240,17 @@ export function setup(createStore, produce) {
     });
   let timer, previewOpener;
   const preview = previewSender();
+  const previewVisible = ({ compact, full, pane, propertiesOnly }) =>
+    !compact ||
+    full ||
+    pane === "world" ||
+    (pane === "edit" && !propertiesOnly);
   function send(ready = false) {
-    const { project, selected, full, pane, compact } = store.getState();
+    const state = store.getState();
+    // A newly loaded frame still needs its initial snapshot if the user
+    // switched tabs before the frame finished starting up.
+    if (!ready && !previewVisible(state)) return;
+    const { project, selected, full, pane, compact } = state;
     let shown = project.nodes[selected];
     while (
       shown.parent &&
@@ -279,7 +288,10 @@ export function setup(createStore, produce) {
       document.querySelector(".canvas")?.scrollTo(0, 0);
       document.querySelector(".block.linked")?.classList.remove("linked");
     }
-    if (state.project !== prev.project || state.selected !== prev.selected) {
+    if (
+      state.folded.length &&
+      (state.project !== prev.project || state.selected !== prev.selected)
+    ) {
       const ancestors = new Set();
       for (
         let t = state.project.nodes[state.selected];
@@ -304,15 +316,20 @@ export function setup(createStore, produce) {
       (state.compact && siblings(state) !== siblings(prev)) ||
       state.focus !== prev.focus
     ) {
-      document.querySelector(".props")?.scrollTo(0, 0);
+      if (!state.compact || state.pane === "edit")
+        document.querySelector(".props")?.scrollTo(0, 0);
       requestAnimationFrame(() => {
+        if (state.selected !== store.getState().selected) return;
         const trail = document.querySelector(".trail");
-        if (trail) trail.scrollLeft = trail.scrollWidth;
-        document
-          .querySelector('.categories [aria-pressed="true"]')
-          ?.scrollIntoView({ block: "nearest" });
-        const list = document.querySelector(".outline"),
-          picked = list?.querySelector(".picked");
+        if (trail && trail.scrollWidth > trail.clientWidth)
+          trail.scrollLeft = trail.scrollWidth;
+        if (state.pane === "blocks")
+          document
+            .querySelector('.categories [aria-pressed="true"]')
+            ?.scrollIntoView({ block: "nearest" });
+        const list =
+            state.side === "outline" && document.querySelector(".outline"),
+          picked = list && list.querySelector(".picked");
         if (picked) {
           const offset =
             picked.getBoundingClientRect().top -
@@ -320,7 +337,10 @@ export function setup(createStore, produce) {
           if (offset < 0 || offset + picked.offsetHeight > list.clientHeight)
             list.scrollTop += offset - list.clientHeight / 2;
         }
-        const bar = document.querySelector(".selected>.bar");
+        if (state.compact && state.pane !== "canvas") return;
+        const bar = document.getElementById(
+          "slot-" + state.selected,
+        )?.firstElementChild;
         const canvas = document.querySelector(".canvas");
         if (!canvas || !bar) return;
         const rect = bar.getBoundingClientRect(),
@@ -331,9 +351,16 @@ export function setup(createStore, produce) {
           canvas.scrollLeft += rect.left - bounds.left - 12;
       });
     }
+    // Do not rebuild or clone an entire page for an invisible phone frame.
+    // The sender compares against the last project actually displayed.
+    if (!previewVisible(state)) {
+      clearTimeout(timer);
+      return;
+    }
     const inspectorChanged =
+      !previewVisible(prev) ||
       (state.compact && state.pane === "edit") !==
-      (prev.compact && prev.pane === "edit");
+        (prev.compact && prev.pane === "edit");
     if (
       state.project !== prev.project ||
       state.selected !== prev.selected ||
@@ -498,6 +525,7 @@ export function setup(createStore, produce) {
     });
   }
   return {
+    bindTouch: phoneDrag(target),
     blockRows: new WeakMap(),
     outlineRows: new WeakMap(),
     toggleFold,
@@ -520,6 +548,161 @@ export function setup(createStore, produce) {
       }
     },
   };
+}
+const icon = (name, size = 18) =>
+  createElement(
+    "svg",
+    {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: name === "grip" || name === "more" ? 3.5 : 1.8,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      "aria-hidden": true,
+    },
+    createElement("path", { d: paths[name] }),
+  );
+const box = (cls, ...kids) => createElement("div", { className: cls }, ...kids);
+
+// Cached rows may survive many edits. Keep their closures independent of
+// the project's full node map and the editor render that produced them.
+function makeBranch(
+  app,
+  Drag,
+  Drop,
+  item,
+  row,
+  children,
+  parts,
+  active,
+  containsSelection,
+) {
+  // The first pass only measures a branch. Create buttons, icons and drop
+  // zones when the window containing it actually comes into view.
+  const size = measureBranch(children, row);
+
+  let element;
+  const branch = {
+    active,
+    children,
+    parts,
+    size,
+    containsSelection,
+    get element() {
+      return (element ??= renderBlock(
+        app,
+        Drag,
+        Drop,
+        item,
+        row,
+        children,
+        size,
+        parts,
+        active,
+      ));
+    },
+  };
+  return branch;
+}
+function renderBlock(
+  { select, ui },
+  Drag,
+  Drop,
+  item,
+  row,
+  children,
+  size,
+  parts,
+  active,
+) {
+  const h = createElement;
+  const id = item.id,
+    b = blocks[item.type];
+  const head = parts.title
+    ? []
+    : [
+        !item.parent ? null : icon("grip", 16),
+        box(
+          "glyph",
+          icon(paths[blockKind(item)] ? blockKind(item) : b.icon, 17),
+        ),
+        h("strong", {}, blockName(item)),
+        h(
+          "span",
+          { className: "summary", title: blockSummary(item) },
+          blockSummary(item),
+        ),
+        row && item.type !== "WhenClicked"
+          ? h(
+              "small",
+              {
+                title:
+                  item.children.length === 1
+                    ? "1 attached block"
+                    : item.children.length + " attached blocks",
+              },
+              item.children.length,
+            )
+          : null,
+      ];
+  parts.title ??= !item.parent
+    ? h("button", { className: "bar", onClick: select.bind(null, id) }, ...head)
+    : h(
+        Drag,
+        { source: id, cls: "bar", onClick: select.bind(null, id) },
+        ...head,
+      );
+  const slot = (i) =>
+    (parts.gaps[i] ??= h(
+      Drop,
+      {
+        zone: id + ":" + i,
+        key: "gap" + i,
+        cls: "gap" + (!item.children.length ? " empty" : ""),
+      },
+      !item.children.length
+        ? [
+            h(
+              "span",
+              { key: "drop", className: "dropHint" },
+              item.type === "WhenClicked"
+                ? "Drop Set Variable here"
+                : "Drop a block here",
+            ),
+            h(
+              "button",
+              {
+                key: "add",
+                className: "addHere",
+                onClick: () => {
+                  select(id);
+                  ui({
+                    pane: "blocks",
+                    side: "inventory",
+                    query: "",
+                    category: item.type === "WhenClicked" ? "State" : "Text",
+                  });
+                },
+              },
+              icon("plus", 16),
+              item.type === "WhenClicked" ? "Add action" : "Add block",
+            ),
+          ]
+        : h("span", { className: "snapLine", "aria-hidden": true }),
+    ));
+  return h(
+    Drop,
+    {
+      zone: id,
+      key: id,
+      cls: "block " + b.category + (active ? " selected" : ""),
+    },
+    parts.title,
+    row ? box("inside", slot(0), ...blockGroups(children, slot, size)) : null,
+  );
 }
 export function view(h, Drag, Drop, app) {
   const { store, dispatch, ui, command } = app;
@@ -559,23 +742,6 @@ export function view(h, Drag, Drop, app) {
     n = nodes[selected],
     parent = nodes[n.parent];
   const pos = parent?.children.indexOf(selected);
-  const icon = (name, size = 18) =>
-    h(
-      "svg",
-      {
-        width: size,
-        height: size,
-        viewBox: "0 0 24 24",
-        fill: "none",
-        stroke: "currentColor",
-        strokeWidth: name === "grip" || name === "more" ? 3.5 : 1.8,
-        strokeLinecap: "round",
-        strokeLinejoin: "round",
-        "aria-hidden": true,
-      },
-      h("path", { d: paths[name] }),
-    );
-  const box = (cls, ...kids) => h("div", { className: cls }, ...kids);
   const button = (
     name,
     title,
@@ -608,33 +774,42 @@ export function view(h, Drag, Drop, app) {
     host = nodes[host.parent];
   const current = quest === null ? null : progress(project)[quest];
   const unlocked = level(earned);
-  const vars = nodes[root].children
-    .map((id) => nodes[id])
-    .filter((x) => x.type === "MakeVariable")
-    .map((x) => x.props.variable);
+  const showProps = !compact || pane === "edit";
+  const showInventory = side === "inventory" && (!compact || pane === "blocks");
+  const vars = showProps
+    ? nodes[root].children
+        .map((id) => nodes[id])
+        .filter((x) => x.type === "MakeVariable")
+        .map((x) => x.props.variable)
+    : [];
 
-  const help = blockHelp(n);
-  const modes = host.children
-    .map((k) => nodes[k])
-    .filter((x) => blocks[x.type].category === "Style");
-  const owners = blocks[host.type].describe(host.props, modes).owners;
+  const help = showProps && blockHelp(n);
+  const modes = showProps
+    ? host.children
+        .map((k) => nodes[k])
+        .filter((x) => blocks[x.type].category === "Style")
+    : [];
+  const owners =
+    modes.length && blocks[host.type].describe(host.props, modes).owners;
   const rail = compact && quest === null;
   const activeCategory = category || (rail ? "Layout" : "");
-  const matches = Object.keys(blocks).filter((k) =>
-    query.trim()
-      ? (
-          k +
-          " " +
-          blockName(k) +
-          " " +
-          blocks[k].hint +
-          " " +
-          blocks[k].category
-        )
-          .toLowerCase()
-          .includes(query.trim().toLowerCase())
-      : blocks[k].category === activeCategory,
-  );
+  const matches = !showInventory
+    ? []
+    : Object.keys(blocks).filter((k) =>
+        query.trim()
+          ? (
+              k +
+              " " +
+              blockName(k) +
+              " " +
+              blocks[k].hint +
+              " " +
+              blocks[k].category
+            )
+              .toLowerCase()
+              .includes(query.trim().toLowerCase())
+          : blocks[k].category === activeCategory,
+      );
 
   function insert(kind) {
     if (kind === "Page")
@@ -707,6 +882,8 @@ export function view(h, Drag, Drop, app) {
 
   const path = [];
   for (let t = n; t; t = nodes[t.parent]) path.unshift(t);
+  const selectedPath = new Set(path);
+  const sameTree = app.renderedNodes === nodes && app.renderedRoot === root;
   // Immer preserves untouched node identities. Also compare child elements so
   // an edit or selection inside a deeply nested branch reaches its ancestors.
   const sameChildren = (a, b) =>
@@ -766,117 +943,27 @@ export function view(h, Drag, Drop, app) {
   }
   function block(id) {
     const item = nodes[id],
-      children = item.children.map(block),
       active = selected === id,
       prev = app.blockRows.get(item);
+    if (sameTree && prev && !prev.containsSelection && !selectedPath.has(item))
+      return prev;
+    const children = item.children.map(block);
     if (prev && prev.active === active && sameChildren(children, prev.children))
       return prev;
     const b = blocks[item.type],
       row =
         b.container || item.type === "WhenClicked" || item.children.length > 0;
-    const head = prev
-      ? []
-      : [
-          id === root ? null : icon("grip", 16),
-          box(
-            "glyph",
-            icon(paths[blockKind(item)] ? blockKind(item) : b.icon, 17),
-          ),
-          h("strong", {}, blockName(item)),
-          h(
-            "span",
-            { className: "summary", title: blockSummary(item) },
-            blockSummary(item),
-          ),
-          row && item.type !== "WhenClicked"
-            ? h(
-                "small",
-                {
-                  title:
-                    item.children.length === 1
-                      ? "1 attached block"
-                      : item.children.length + " attached blocks",
-                },
-                item.children.length,
-              )
-            : null,
-        ];
-    const title = prev
-      ? prev.title
-      : id === root
-        ? h(
-            "button",
-            { className: "bar", onClick: select.bind(null, id) },
-            ...head,
-          )
-        : h(
-            Drag,
-            { source: id, cls: "bar", onClick: select.bind(null, id) },
-            ...head,
-          );
-    const slot = (i) =>
-      h(
-        Drop,
-        {
-          zone: id + ":" + i,
-          key: "gap" + i,
-          cls: "gap" + (!item.children.length ? " empty" : ""),
-        },
-        !item.children.length
-          ? [
-              h(
-                "span",
-                { key: "drop", className: "dropHint" },
-                item.type === "WhenClicked"
-                  ? "Drop Set Variable here"
-                  : "Drop a block here",
-              ),
-              h(
-                "button",
-                {
-                  key: "add",
-                  className: "addHere",
-                  onClick: () => {
-                    select(id);
-                    ui({
-                      pane: "blocks",
-                      side: "inventory",
-                      query: "",
-                      category: item.type === "WhenClicked" ? "State" : "Text",
-                    });
-                  },
-                },
-                icon("plus", 16),
-                item.type === "WhenClicked" ? "Add action" : "Add block",
-              ),
-            ]
-          : h("span", { className: "snapLine", "aria-hidden": true }),
-      );
-    const gaps = prev
-      ? prev.gaps
-      : row
-        ? Array.from({ length: children.length + 1 }, (_, i) => slot(i))
-        : [];
-    const size = measureBranch(children, row);
-    const element = h(
+    const branch = makeBranch(
+      app,
+      Drag,
       Drop,
-      {
-        zone: id,
-        key: id,
-        cls: "block " + b.category + (selected === id ? " selected" : ""),
-      },
-      title,
-      row ? box("inside", gaps[0], ...blockGroups(children, gaps, size)) : null,
-    );
-    const branch = {
-      active,
+      item,
+      row,
       children,
-      element,
-      title,
-      gaps,
-      size,
-      containsSelection: active || children.some((c) => c.containsSelection),
-    };
+      prev?.parts || { gaps: [] },
+      active,
+      selectedPath.has(item),
+    );
     app.blockRows.set(item, branch);
     return branch;
   }
@@ -1072,9 +1159,9 @@ export function view(h, Drag, Drop, app) {
         : null,
     );
   }
-  const fieldKeys = Object.keys(n.props).filter((k) =>
-    showField(n, k, project.pages.length),
-  );
+  const fieldKeys = !showProps
+    ? []
+    : Object.keys(n.props).filter((k) => showField(n, k, project.pages.length));
   const layoutKeys = [
     "width",
     "height",
@@ -1194,37 +1281,45 @@ export function view(h, Drag, Drop, app) {
       }
     });
   };
-  const savedList = savedBlocks.length
-    ? savedBlocks.map((record, i) =>
-        h(
-          "div",
-          { className: "savedRow", key: i },
-          h(
-            "button",
-            {
-              title: "Insert " + record.name,
-              onClick: () => {
-                command("reuse", record);
-                ui({ pane: "canvas" });
-              },
-            },
-            icon("plus", 16),
-            h("span", {}, record.name, h("small", {}, blockName(record.entry))),
-          ),
-          button("trash", "Remove " + record.name, () =>
-            command("remove", record),
-          ),
-        ),
-      )
-    : [
-        h(
-          "small",
-          { className: "emptyList" },
-          compact
-            ? "In Build, open Block actions (…) and choose Save reusable block."
-            : "Use the bookmark in the workbench to save a block here.",
-        ),
-      ];
+  const savedList =
+    !showInventory || activeCategory !== "Saved"
+      ? []
+      : savedBlocks.length
+        ? savedBlocks.map((record, i) =>
+            h(
+              "div",
+              { className: "savedRow", key: i },
+              h(
+                "button",
+                {
+                  title: "Insert " + record.name,
+                  onClick: () => {
+                    command("reuse", record);
+                    ui({ pane: "canvas" });
+                  },
+                },
+                icon("plus", 16),
+                h(
+                  "span",
+                  {},
+                  record.name,
+                  h("small", {}, blockName(record.entry)),
+                ),
+              ),
+              button("trash", "Remove " + record.name, () =>
+                command("remove", record),
+              ),
+            ),
+          )
+        : [
+            h(
+              "small",
+              { className: "emptyList" },
+              compact
+                ? "In Build, open Block actions (…) and choose Save reusable block."
+                : "Use the bookmark in the workbench to save a block here.",
+            ),
+          ];
   const tileList = box(
     "tiles",
     ...matches.map(inventory),
@@ -1330,6 +1425,10 @@ export function view(h, Drag, Drop, app) {
       )
     : box("actions", ...blockActions);
 
+  const tree = block(root).element;
+  app.renderedNodes = nodes;
+  app.renderedRoot = root;
+
   function inspectBlock(e) {
     const id = hoverId(e.target);
     if (!id) return;
@@ -1355,7 +1454,8 @@ export function view(h, Drag, Drop, app) {
       box(
         "brand",
         h("img", {
-          src: document.getElementById("brand-mark").href,
+          src: document.getElementById(compact ? "small-mark" : "brand-mark")
+            .href,
           alt: "WebCraft",
         }),
         h(Wordmark),
@@ -1466,7 +1566,7 @@ export function view(h, Drag, Drop, app) {
             ),
           ),
         ),
-        side === "inventory"
+        showInventory
           ? box(
               "inventory",
               box(
@@ -1611,12 +1711,12 @@ export function view(h, Drag, Drop, app) {
         ),
         h(
           "div",
-          { className: "canvas", onDoubleClick: inspectBlock },
-          h(
-            "div",
-            { className: "stack", style: { zoom: zoom / 100 } },
-            block(root).element,
-          ),
+          {
+            className: "canvas",
+            ref: app.bindTouch,
+            onDoubleClick: inspectBlock,
+          },
+          h("div", { className: "stack", style: { zoom: zoom / 100 } }, tree),
         ),
         h("div", { id: "hint", role: "status" }),
         box(
@@ -1693,114 +1793,122 @@ export function view(h, Drag, Drop, app) {
           ),
           h(Viewport, { width: device, compact }),
         ),
-        h(
-          "div",
-          { className: "props", inert: full ? "" : undefined },
+        showProps &&
           h(
-            "h2",
-            {},
+            "div",
+            { className: "props", inert: full ? "" : undefined },
             h(
-              "button",
-              {
-                className: "collapseProps",
-                "aria-expanded": !collapsed,
-                onClick: () => ui({ collapsed: !collapsed }),
-              },
-              icon("sliders"),
-              "Tinker panel",
-              icon(collapsed ? "up" : "down", 14),
-            ),
-            compact &&
-              button(
-                propertiesOnly ? "fit" : "expand",
-                propertiesOnly ? "Show live preview" : "Expand properties",
-                () => ui({ propertiesOnly: !propertiesOnly }),
-                false,
-                "propertySize",
+              "h2",
+              {},
+              h(
+                "button",
+                {
+                  className: "collapseProps",
+                  "aria-expanded": !collapsed,
+                  onClick: () => ui({ collapsed: !collapsed }),
+                },
+                icon("sliders"),
+                "Tinker panel",
+                icon(collapsed ? "up" : "down", 14),
               ),
-            h(
-              "small",
-              { className: "tag " + blocks[n.type].category },
               compact &&
-                icon(
-                  paths[blockKind(n)] ? blockKind(n) : blocks[n.type].icon,
-                  17,
+                button(
+                  propertiesOnly ? "fit" : "expand",
+                  propertiesOnly ? "Show live preview" : "Expand properties",
+                  () => ui({ propertiesOnly: !propertiesOnly }),
+                  false,
+                  "propertySize",
                 ),
-              blockName(n),
-            ),
-            button(
-              "trash",
-              "Delete block",
-              () => dispatch({ type: "delete", id: selected }),
-              !parent,
-              "deleteBlock",
-            ),
-            compact &&
-              button(
-                "check",
-                "Done",
-                () => changePane(returnPane),
-                false,
-                "done",
-                "Done",
-              ),
-          ),
-          box(
-            "inputs",
-            ...modes.map((m) =>
               h(
                 "small",
-                { key: m.id },
-                blockName(m) +
-                  " · " +
-                  (Object.keys(owners)
-                    .filter((k) => owners[k] === m.id)
-                    .map((k) => styleLabels[k])
-                    .join(", ") || "Overridden"),
+                { className: "tag " + blocks[n.type].category },
+                compact &&
+                  icon(
+                    paths[blockKind(n)] ? blockKind(n) : blocks[n.type].icon,
+                    17,
+                  ),
+                blockName(n),
               ),
+              button(
+                "trash",
+                "Delete block",
+                () => dispatch({ type: "delete", id: selected }),
+                !parent,
+                "deleteBlock",
+              ),
+              compact &&
+                button(
+                  "check",
+                  "Done",
+                  () => changePane(returnPane),
+                  false,
+                  "done",
+                  "Done",
+                ),
             ),
-            n.props.variable !== undefined && !vars.includes(n.props.variable)
-              ? h(
+            box(
+              "inputs",
+              ...modes.map((m) =>
+                h(
                   "small",
-                  {},
-                  "This variable starts at 0. Add Make Variable to choose a starting value.",
-                )
-              : null,
-            n.type === "Repeat"
-              ? h(
-                  "small",
-                  {},
-                  "The first 50 lines are used. Add a Text block inside Repeat and enter {{item}} to show each value.",
-                )
-              : null,
-            n.type === "WhenClicked" && !n.children.length
-              ? h(
-                  "small",
-                  {},
-                  "Add Set Variable from State to choose what happens when the button is clicked.",
-                )
-              : null,
-            ...fields,
-            h(
-              "details",
-              { className: "concept", key: "learn" + selected },
-              h("summary", {}, icon("book", 16), "Learn about " + blockName(n)),
-              help.text,
-              " ",
+                  { key: m.id },
+                  blockName(m) +
+                    " · " +
+                    (Object.keys(owners)
+                      .filter((k) => owners[k] === m.id)
+                      .map((k) => styleLabels[k])
+                      .join(", ") || "Overridden"),
+                ),
+              ),
+              n.props.variable !== undefined && !vars.includes(n.props.variable)
+                ? h(
+                    "small",
+                    {},
+                    "This variable starts at 0. Add Make Variable to choose a starting value.",
+                  )
+                : null,
+              n.type === "Repeat"
+                ? h(
+                    "small",
+                    {},
+                    "The first 50 lines are used. Add a Text block inside Repeat and enter {{item}} to show each value.",
+                  )
+                : null,
+              n.type === "WhenClicked" && !n.children.length
+                ? h(
+                    "small",
+                    {},
+                    "Add Set Variable from State to choose what happens when the button is clicked.",
+                  )
+                : null,
+              ...fields,
               h(
-                "a",
-                {
-                  href: help.url,
-                  "aria-label":
-                    "Read the " + blockName(n) + " guide (opens in a new tab)",
-                  target: "_blank",
-                  rel: "noopener noreferrer",
-                },
-                "Read guide ↗",
+                "details",
+                { className: "concept", key: "learn" + selected },
+                h(
+                  "summary",
+                  {},
+                  icon("book", 16),
+                  "Learn about " + blockName(n),
+                ),
+                help.text,
+                " ",
+                h(
+                  "a",
+                  {
+                    href: help.url,
+                    "aria-label":
+                      "Read the " +
+                      blockName(n) +
+                      " guide (opens in a new tab)",
+                    target: "_blank",
+                    rel: "noopener noreferrer",
+                  },
+                  "Read guide ↗",
+                ),
               ),
             ),
           ),
-        ),
       ),
     ),
     h(
