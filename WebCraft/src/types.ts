@@ -63,7 +63,21 @@ export type Action =
   | { type: "makeHome" | "deletePage" }
   | { type: "navigation"; value: boolean }
   | { type: "import"; project: Project; selected?: string }
-  | { type: "add"; kind: Kind; parent: string; index?: number }
+  | {
+      type: "add";
+      kind: Kind;
+      parent: string;
+      index?: number;
+      src?: string;
+      alt?: string;
+    }
+  | {
+      type: "setMedia";
+      id: string;
+      kind: "Image" | "Video";
+      src: string;
+      alt: string;
+    }
   | { type: "move"; id: string; parent: string; index?: number }
   | { type: "delete"; id: string }
   | { type: "setProp"; id: string; key: string; value: string | number }

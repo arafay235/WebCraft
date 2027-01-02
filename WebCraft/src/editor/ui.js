@@ -1,3 +1,4 @@
+import { prepareDraft } from "./mediaCache.js";
 import { previewSender } from "./preview.js";
 import { projectStorage } from "./autosave.js";
 import { PagePicker } from "./PagePicker.js";
@@ -23,6 +24,9 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { MediaField } from "./MediaField.js";
+import { fileDrop, isFileDrag } from "./media.js";
+import { inventoryHints } from "./inventoryHints.js";
 import { blockDrag, workspace, readPositions } from "./drag.js";
 import { phone, watchPhoneViewport } from "./phone.js";
 import {
@@ -168,6 +172,12 @@ export function setup(createStore, produce) {
   };
   phone.addEventListener("change", () => ui({ compact: phone.matches }));
   watchPhoneViewport();
+  inventoryHints();
+  // A missed file drop must not navigate away from a draft.
+  for (const event of ["dragover", "drop"])
+    window.addEventListener(event, (e) => {
+      if (isFileDrag(e)) e.preventDefault();
+    });
 
   function markIssue(saveIssue) {
     ui({ saved: !saveIssue, saveIssue });
@@ -182,7 +192,8 @@ export function setup(createStore, produce) {
     const issue = session.check();
     if (issue && issue !== store.getState().saveIssue) markIssue(issue);
   });
-  function openLatest() {
+  async function openLatest() {
+    await prepareDraft(key);
     const latest = session.read();
     if (!latest) return markIssue(session.issue || "changed");
     markIssue("");
@@ -524,6 +535,17 @@ export function setup(createStore, produce) {
     const kind = source.startsWith("+") ? source.slice(1) : undefined;
     const id = kind ? undefined : source;
     if (id && !belongs(project, id)) return;
+    if (zone === "@delete") {
+      if (!id || id === project.root) return;
+      const item = project.nodes[id];
+      const name =
+        blockName(item) + (item.children.length ? " and its contents" : "");
+      if (commit) {
+        dispatch({ type: "delete", id });
+        notice(name + " deleted. Use Undo to restore.");
+      } else if (hint) hint.textContent = "Release to delete " + name;
+      return;
+    }
     if (zone === "@free") {
       // Inventory drops use the same attachment rules as a normal drop.
       const parent =
@@ -604,6 +626,7 @@ export function setup(createStore, produce) {
   }
   return {
     bindDrag: blockDrag(target),
+    dropFiles: fileDrop({ store, dispatch, notice }),
     layout,
     blockRows: new WeakMap(),
     toggleFold,
@@ -915,8 +938,19 @@ const TileList = memo(function TileList({
     return h(
       draggable ? Drag : "button",
       draggable
-        ? { key: kind, source: "+" + kind, cls, onClick }
-        : { key: kind, className: cls, onClick },
+        ? {
+            key: kind,
+            source: "+" + kind,
+            cls,
+            onClick,
+            description: "hint-" + kind,
+          }
+        : {
+            key: kind,
+            className: cls,
+            onClick,
+            "aria-describedby": "hint-" + kind,
+          },
       box(
         "badge",
         b.category === "Layout"
@@ -939,7 +973,12 @@ const TileList = memo(function TileList({
       icon(locked ? "lock" : "plus", 14),
       h(
         "span",
-        { className: "tip", role: "tooltip" },
+        {
+          className: "tip",
+          role: "tooltip",
+          popover: "manual",
+          id: "hint-" + kind,
+        },
         locked ? "Unlock in Quests" : b.hint,
       ),
     );
@@ -1376,6 +1415,8 @@ export function view(h, Drag, Drop, app) {
           },
         }),
       );
+    else if (k === "src" && ["Image", "Video"].includes(n.type))
+      field = h(MediaField, { key: selected, app, node: n, attrs, icon });
     else
       field = h("input", {
         ...attrs,
@@ -1787,6 +1828,13 @@ export function view(h, Drag, Drop, app) {
       box(
         "publish",
         button(
+          day ? "moon" : "sun",
+          day ? "Switch to dark theme" : "Switch to light theme",
+          () => ui({ day: !day }),
+          false,
+          "themeToggle",
+        ),
+        button(
           "trophy",
           "Quests",
           openQuest,
@@ -1817,7 +1865,10 @@ export function view(h, Drag, Drop, app) {
       {},
       h(
         "aside",
-        { inert: full ? "" : undefined },
+        {
+          inert: full ? "" : undefined,
+          "data-delete-zone": showInventory ? "inventory" : undefined,
+        },
         box(
           "panels",
           ...["inventory", "outline"].map((key, i) =>
@@ -1980,6 +2031,7 @@ export function view(h, Drag, Drop, app) {
           "div",
           {
             className: "canvas",
+            ...app.dropFiles,
             ref: app.bindDrag,
             onDoubleClick: inspectBlock,
           },
@@ -2204,7 +2256,12 @@ export function view(h, Drag, Drop, app) {
       ].map(([key, glyph, name]) =>
         h(
           "button",
-          { key, "aria-pressed": key === pane, onClick: () => changePane(key) },
+          {
+            key,
+            "data-delete-zone": key === "blocks" ? "blocks" : undefined,
+            "aria-pressed": key === pane,
+            onClick: () => changePane(key),
+          },
           icon(glyph),
           name,
         ),

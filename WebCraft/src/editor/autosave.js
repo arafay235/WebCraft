@@ -1,3 +1,4 @@
+import { hydrateDraft, encodeDraft } from "./mediaCache.js";
 import { initial, key } from "./model.js";
 import { parseProject, projectData } from "../codegen/files.js";
 
@@ -36,6 +37,7 @@ export function projectStorage(storage) {
       const data = JSON.parse(raw);
       if (![1, 2].includes(data?.version) || !data.nodes?.[data.root])
         throw Error("Unknown autosave");
+      if (raw.includes('"webcraftFile":')) hydrateDraft(data);
       const project = parseProject(projectData(data));
       // Never drop an unreachable branch from a damaged save.
       if (Object.keys(project.nodes).length !== Object.keys(data.nodes).length)
@@ -74,7 +76,7 @@ export function projectStorage(storage) {
         issue = "changed";
         return false;
       }
-      const next = JSON.stringify(project);
+      const next = encodeDraft(project);
       storage.setItem(key, next);
       baseline = next;
       issue = "";

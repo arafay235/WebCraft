@@ -164,6 +164,13 @@ export function change(p, a) {
     p.name = a.value;
     return;
   }
+  if (a.type === "setMedia") {
+    if (!belongs(p, a.id) || n.type !== a.kind) return;
+    n.props.src = a.src;
+    if (n.type === "Image" && n.props.alt === "Mountain lake")
+      n.props.alt = a.alt;
+    return;
+  }
   if (a.type === "setProp") {
     if (!Object.hasOwn(n.props, a.key)) return;
     if (n.type === "MakeVariable" && a.key === "variable") {
@@ -209,6 +216,10 @@ export function change(p, a) {
     };
 
     const props = nodes[a.id].props;
+    if (a.src && (a.kind === "Image" || a.kind === "Video")) {
+      props.src = a.src;
+      if (a.kind === "Image") props.alt = a.alt;
+    }
     const vars = nodes[p.root].children
       .map((k) => nodes[k])
       .filter((x) => x.type === "MakeVariable")
@@ -275,7 +286,8 @@ export function controller(store, produce, storage) {
       if (past.length > 60) past.shift();
       if (a.type !== "switchPage") future = [];
       if (a.type === "import") selected = a.selected ?? a.project.root;
-      if (a.type === "add" || a.type === "move") selected = a.id;
+      if (a.type === "add" || a.type === "move" || a.type === "setMedia")
+        selected = a.id;
       if (a.type === "delete") selected = project.nodes[a.id].parent;
       project = next;
       if (!belongs(project, selected)) selected = project.root;

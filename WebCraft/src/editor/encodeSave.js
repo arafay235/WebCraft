@@ -1,13 +1,14 @@
+import { encodeDraft, storedNode } from "./mediaCache.js";
 // The controller replaces edited nodes rather than mutating them. Reuse the
 // exact JSON of unchanged nodes across edits, page changes, undo and redo.
-// Every write remains a complete synchronous snapshot in the original format.
+// Every write remains a complete synchronous snapshot with references for cached uploads.
 export function saveEncoder(initialNodes) {
   const entries = new WeakMap();
   let previous, encoded;
   function entry(id, node) {
     let text = entries.get(node);
     if (!text) {
-      text = JSON.stringify(id) + ":" + JSON.stringify(node);
+      text = JSON.stringify(id) + ":" + JSON.stringify(storedNode(node));
       entries.set(node, text);
     }
     return text;
@@ -36,7 +37,7 @@ export function saveEncoder(initialNodes) {
       const ids = Object.keys(nodes);
       if (ids.length < 100) {
         previous = encoded = undefined;
-        return JSON.stringify(project);
+        return encodeDraft(project);
       }
       encoded = "{" + ids.map((id) => entry(id, nodes[id])).join(",") + "}";
       previous = nodes;

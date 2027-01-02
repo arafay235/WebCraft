@@ -88,11 +88,11 @@ const help = {
     html + "button",
   ],
   Image: [
-    "Use an image URL or an image data URL. Describe meaningful images with alternative text. Leave it empty for decoration.",
+    "Upload or drop a picture, or paste its URL. Describe meaningful images with alternative text. Leave it empty for decoration.",
     html + "img",
   ],
   Video: [
-    "Use a direct video file URL. The browser supplies playback controls.",
+    "Upload or drop a video, or paste a direct video URL. The browser supplies playback controls.",
     html + "video",
   ],
   Icon: [

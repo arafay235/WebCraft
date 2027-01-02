@@ -6,6 +6,8 @@
   src: url("../../resources/dm-sans.woff2") format("woff2");
 }
 :root {
+  --code-bg: #eff5fa;
+  --code-ink: #15435a;
   --solid: #13273e;
   --mint: #e3f6f1;
   --dim: #576b7e;
@@ -37,6 +39,8 @@
 }
 :root[data-theme="night"] {
   color-scheme: dark;
+  --code-bg: #081425;
+  --code-ink: #b2ffeb;
   --ink: #edf3fa;
   --copy: #bdcadc;
   --dim: #a3b4cc;

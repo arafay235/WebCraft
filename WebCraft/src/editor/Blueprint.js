@@ -2,10 +2,8 @@ import { createElement as h, useEffect, useRef, useState } from "react";
 import { EditorView, lineNumbers, Decoration } from "@codemirror/view";
 import { EditorState, Compartment } from "@codemirror/state";
 import { javascript } from "@codemirror/lang-javascript";
-import {
-  syntaxHighlighting,
-  defaultHighlightStyle,
-} from "@codemirror/language";
+import { syntaxHighlighting } from "@codemirror/language";
+import { classHighlighter } from "@lezer/highlight";
 import { buildSite } from "../codegen/jobs.js";
 const highlight = new Compartment();
 function sameSource(a, b) {
@@ -53,10 +51,7 @@ export function Blueprint({ project, selected, notice }) {
         EditorView.editable.of(false),
         css
           ? []
-          : [
-              javascript({ jsx: true }),
-              syntaxHighlighting(defaultHighlightStyle),
-            ],
+          : [javascript({ jsx: true }), syntaxHighlighting(classHighlighter)],
         highlight.of([]),
       ],
     });

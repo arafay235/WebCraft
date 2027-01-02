@@ -85,7 +85,7 @@ const textFields = {
 };
 const sources = {
   Image: "Image source",
-  Video: "Video file URL",
+  Video: "Video source",
   EmbedMap: "Map embed URL",
 };
 const colourFields = {
@@ -195,7 +195,9 @@ export function blockSummary(node) {
     case "Image":
       return p.alt || "No alternative text";
     case "Video":
-      return p.src || "No video selected";
+      return /^data:video\//i.test(p.src)
+        ? "Uploaded video"
+        : p.src || "No video selected";
     case "Spacer":
       return p.height ? p.height + " px" : "Automatic height";
     case "Font":

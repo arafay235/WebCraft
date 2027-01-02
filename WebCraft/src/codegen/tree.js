@@ -33,7 +33,7 @@ export function toCode(
       "</div>)}";
   if (node.type === "ShowVariable")
     inner = "{" + JSON.stringify(p.prefix) + "}{" + variable.name + "}";
-  let jsx = def.toCode(p, inner, mods, name, inList);
+  let jsx = def.toCode(p, inner, mods, name, inList, ctx.mediaRef);
   const updates = ctx.actions(node).map(({ props: a }) => {
     const setter = ctx.vars.get(a.variable).set;
     const value =

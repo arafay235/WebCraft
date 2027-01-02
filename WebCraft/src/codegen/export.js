@@ -59,7 +59,29 @@ function siteRouter(project) {
     return <>${nav}<Screen/></>
   }`;
 }
-export async function generate(project) {
+export async function generate(project, media = new Map()) {
+  // Keep binary files out of the code viewer and write each upload once.
+  function mediaRef(src) {
+    if (!src.startsWith("data:")) return;
+    if (media.has(src)) return media.get(src).name;
+    const match =
+      /^data:(image\/(?:jpeg|png|gif|webp|avif)|video\/(?:mp4|webm|ogg|quicktime));base64,/i.exec(
+        src,
+      );
+    if (!match || !/^[A-Za-z0-9+/]+={0,2}$/.test(src.slice(match[0].length)))
+      return;
+    const name = "media" + (media.size + 1);
+    const ext = match[1]
+      .split("/")[1]
+      .toLowerCase()
+      .replace("quicktime", "mov");
+    media.set(src, {
+      name,
+      file: "media/" + name + "." + ext,
+      offset: match[0].length,
+    });
+    return name;
+  }
   const multiple = project.pages.length > 1;
   const marks = new Map(),
     names = new Map(),
@@ -69,6 +91,7 @@ export async function generate(project) {
     hasHooks = false;
   const components = project.pages.map(({ root }, i) => {
     const ctx = bindings({ ...project, root });
+    ctx.mediaRef = mediaRef;
     for (const v of ctx.vars.values()) {
       if (multiple) {
         v.name = "page" + (i + 1) + "Value" + v.index;
@@ -109,6 +132,12 @@ export async function generate(project) {
   const { formatSource } = await import("./format.js");
   const { code, styles } = await formatSource(
     imports +
+      [...media.values()]
+        .map(
+          ({ name, file }) =>
+            "\nimport " + name + ' from "./' + file + '?url";',
+        )
+        .join("") +
       '\nimport "./styles.css";\n' +
       components.join("\n\n") +
       (multiple ? siteRouter(project) : ""),
@@ -117,11 +146,14 @@ export async function generate(project) {
   return { code, styles, names, marks };
 }
 export async function archive(project) {
+  const media = new Map();
   const [{ code, styles }, { default: JSZip }] = await Promise.all([
-    generate(project),
+    generate(project, media),
     import("jszip"),
   ]);
   const zip = new JSZip();
+  for (const [src, { file, offset }] of media)
+    zip.file("src/" + file, src.slice(offset), { base64: true });
   zip.file("webcraft.json", snapshot(project));
   zip.file(
     "package.json",

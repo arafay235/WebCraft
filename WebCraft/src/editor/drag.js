@@ -172,6 +172,7 @@ export function blockDrag(target) {
         frame,
         previous,
         previousEdge,
+        deleteZone,
         grabX,
         grabY;
       const { clientX: x, clientY: y } = point;
@@ -194,7 +195,12 @@ export function blockDrag(target) {
       function destination() {
         const { clientX, clientY } = point;
         const hit = document.elementFromPoint(clientX, clientY);
-        if (!hit || !canvas.contains(hit)) return {};
+        if (!hit) return {};
+        if (block && !page) {
+          const remove = hit.closest("[data-delete-zone]");
+          if (remove) return { zone: "@delete", remove };
+        }
+        if (!canvas.contains(hit)) return {};
         const slot = hit.closest(".gap,.block,.returnBlock");
         const zoom = Number(stage.style.zoom) || 1;
         if (
@@ -230,6 +236,12 @@ export function blockDrag(target) {
         const { clientX, clientY } = point;
         const bounds = canvas.getBoundingClientRect(),
           next = destination();
+        if (next.remove !== deleteZone) {
+          deleteZone?.classList.remove("deleting");
+          deleteZone = next.remove;
+          deleteZone?.classList.add("deleting");
+          ghost.classList.toggle("discard", !!deleteZone);
+        }
         if (next.zone !== previous || next.edge !== previousEdge) {
           target(source, next.zone, false, next);
           ghost.classList.toggle(
@@ -306,6 +318,7 @@ export function blockDrag(target) {
           canvas.classList.remove("dragging", "hintAbove");
           if (pointer && canvas.hasPointerCapture(e.pointerId))
             canvas.releasePointerCapture(e.pointerId);
+          deleteZone?.classList.remove("deleting");
           ghost.remove();
           body.classList.remove("holding");
           target(null, null);

@@ -1,3 +1,4 @@
+import { cacheUploads } from "./mediaCache.js";
 import { createElement as h, useLayoutEffect, useRef, useState } from "react";
 import { inspectProjectFile } from "../codegen/files.js";
 
@@ -52,6 +53,13 @@ export function ProjectDialog({
     } finally {
       setChecking(false);
     }
+  }
+
+  async function open() {
+    setChecking(true);
+    const incoming = result.project;
+    await cacheUploads(Object.values(incoming.nodes).map((n) => n.props.src));
+    if (dialog.current?.open) onOpen(incoming);
   }
 
   function save() {
@@ -196,7 +204,7 @@ export function ProjectDialog({
             result &&
               h(
                 "button",
-                { className: "primary", onClick: () => onOpen(result.project) },
+                { className: "primary", disabled: checking, onClick: open },
                 "Open project",
               ),
           ]),

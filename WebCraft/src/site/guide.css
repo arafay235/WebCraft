@@ -238,13 +238,13 @@ article code {
 }
 article pre {
   margin: 19px 0;
-  background: #081425;
+  background: var(--code-bg);
   padding: 18px 25px;
   border-radius: 11px;
   overflow: auto;
 }
 article pre code {
-  color: #a3f0e4;
+  color: var(--code-ink);
   background: none;
   padding: 0;
 }

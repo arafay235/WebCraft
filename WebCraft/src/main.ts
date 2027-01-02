@@ -1,3 +1,5 @@
+import { prepareDraft } from "./editor/mediaCache.js";
+import { key } from "./editor/model.js";
 import React, { createElement as h, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { createStore } from "zustand/vanilla";
@@ -22,15 +24,16 @@ const catalog: Record<Kind, BlockDefinition> = blocks as Record<
 // The controller only writes through drafts. Avoid recursively freezing every
 // page of a restored project on the first drag or edit.
 const editor = new Immer({ autoFreeze: false });
-const app = setup(createStore, editor.produce);
-const dispatch: (action: Action) => void = app.dispatch;
+let app: ReturnType<typeof setup>;
+const dispatch = (action: Action) => app.dispatch(action);
 type Children = { children?: React.ReactNode; cls: string };
 function Drag({
   source,
+  description,
   cls,
   children,
   onClick,
-}: Children & { source: string; onClick: () => void }) {
+}: Children & { source: string; description?: string; onClick: () => void }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: source,
   });
@@ -44,6 +47,9 @@ function Drag({
       style: { opacity: isDragging ? 0.4 : 1 },
       ...attributes,
       ...listeners,
+      "aria-describedby": [description, attributes["aria-describedby"]]
+        .filter(Boolean)
+        .join(" "),
     },
     children,
   );
@@ -115,5 +121,11 @@ function Workbench() {
     ),
   );
 }
-createRoot(document.getElementById("root")!).render(h(Workbench));
+function start() {
+  app = setup(createStore, editor.produce);
+  createRoot(document.getElementById("root")!).render(h(Workbench));
+}
+const pending = prepareDraft(key);
+if (pending) void pending.then(start);
+else start();
 export { dispatch };

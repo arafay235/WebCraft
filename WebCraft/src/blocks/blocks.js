@@ -104,7 +104,10 @@ export function definitions() {
       if (category === "Media" && type !== "Icon") {
         const src = p.src.trim();
         attrs.src =
-          webURL(src) || (type === "Image" && /^data:image\//i.test(src))
+          webURL(src) ||
+          (type === "Image" && /^data:image\//i.test(src)) ||
+          (type === "Video" &&
+            /^data:video\/(mp4|webm|ogg|quicktime);base64,/i.test(src))
             ? src
             : undefined;
         if (!p.width) style.width = "100%";
@@ -190,6 +193,7 @@ export function definitions() {
       mods = [],
       className,
       inList = false,
+      mediaRef,
     ) {
       if (modifier) return "";
       const d = describe(props, mods),
@@ -201,7 +205,10 @@ export function definitions() {
           ? ' className="' + className + '"'
           : " style={" + quote(d.style) + "}");
       for (const [key, value] of Object.entries(d.attrs))
-        if (value !== undefined) open += " " + key + "={" + quote(value) + "}";
+        if (value !== undefined) {
+          const source = key === "src" && mediaRef ? mediaRef(value) : null;
+          open += " " + key + "={" + (source || quote(value)) + "}";
+        }
       if (d.tag === "img") return open + " />";
       const body = d.items
         ? d.items.map((x) => "<li>{" + quote(x) + "}</li>").join("")
@@ -290,7 +297,7 @@ export function definitions() {
     radius: 10,
     fit: "cover",
   });
-  add("Video", "Media", "video", "Play a video from a file URL", {
+  add("Video", "Media", "video", "Play an uploaded video or a video URL", {
     src: "",
     height: 220,
     radius: 8,

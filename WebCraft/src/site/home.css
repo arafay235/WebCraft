@@ -960,8 +960,8 @@ fieldset input:focus-visible + span {
 }
 #code {
   padding: 21px;
-  background: #081425;
-  color: #b2ffeb;
+  background: var(--code-bg);
+  color: var(--code-ink);
   min-height: 340px;
   font-size: 14px;
   white-space: pre-wrap;
