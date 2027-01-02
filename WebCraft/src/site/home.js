@@ -128,30 +128,54 @@ if (
   });
 }
 
-// Surprise me: random heading, colour and layout.
+// Watch it build: blocks switch on one by one and the preview follows.
 {
-  const titles = [
-    "Tiny Café Notes",
-    "Moon Mail",
-    "Field Guide to Clouds",
-    "Sunday Sketches",
-    "Pocket Garden",
-  ];
   const layouts = [...document.querySelectorAll('[name="layout"]')];
-  const pick = (list, not) => {
-    let item;
-    do item = list[Math.floor(Math.random() * list.length)];
-    while (list.length > 1 && item === not);
-    return item;
-  };
-  one("#surprise").addEventListener("click", () => {
-    heading.value = pick(titles, heading.value);
-    one('[data-block="heading"]').checked = true;
-    pick(colours, one('[name="colour"]:checked')).checked = true;
-    pick(layouts, one('[name="layout"]:checked')).checked = true;
-    update();
-  });
   for (const input of layouts) input.addEventListener("change", update);
+  const steps = ["image", "heading", "paragraph", "button"];
+  let timers = [];
+  const stop = () => {
+    timers.forEach(clearTimeout);
+    timers = [];
+  };
+  function play() {
+    stop();
+    showCode(false);
+    count = 0;
+    for (const input of checks) input.checked = false;
+    update();
+    steps.forEach((name, i) => {
+      timers.push(
+        setTimeout(
+          () => {
+            one('[data-block="' + name + '"]').checked = true;
+            update();
+            one("#demo-" + name).animate(
+              [
+                { opacity: 0, transform: "translateY(-14px) scale(.96)" },
+                { opacity: 1, transform: "none" },
+              ],
+              { duration: 420, easing: "cubic-bezier(.2,1.4,.4,1)" },
+            );
+          },
+          500 + i * 1100,
+        ),
+      );
+    });
+  }
+  one("#play").addEventListener("click", play);
+  for (const control of document.querySelectorAll(
+    ".switches input,#headline,fieldset input,.layouts input,.reset",
+  )) {
+    control.addEventListener("input", stop);
+    control.addEventListener("click", stop);
+  }
+  const how = one("#how");
+  new MutationObserver(() => (how.open ? play() : stop())).observe(how, {
+    attributes: true,
+    attributeFilter: ["open"],
+  });
+  if (how.open) play();
 }
 
 // Hero blocks can be dragged; they spring back on release.
