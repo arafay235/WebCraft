@@ -2836,3 +2836,53 @@ input[type="color"]::-webkit-color-swatch {
     animation: none !important;
   }
 }
+
+/* Polish: same theme, calmer surfaces and clearer feedback. */
+::selection {
+  background: color-mix(in srgb, var(--ring) 35%, transparent);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+button,
+select,
+input,
+textarea {
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.12s;
+}
+input:hover:not(:disabled),
+textarea:hover:not(:disabled),
+select:hover:not(:disabled) {
+  border-color: var(--subtle);
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 28%, transparent);
+}
+.tile {
+  transition:
+    transform 0.16s cubic-bezier(0.2, 1.4, 0.4, 1),
+    box-shadow 0.16s,
+    border-color 0.16s;
+}
+.tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px #0000002e;
+  border-color: var(--ring);
+}
+.tile:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile:hover:not(:disabled) {
+    transform: none;
+  }
+}

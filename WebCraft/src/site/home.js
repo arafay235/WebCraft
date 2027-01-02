@@ -13,6 +13,8 @@ let count = 0;
 function update() {
   const colour = one('[name="colour"]:checked').value;
   sample.style.setProperty("--accent", colour);
+  const layout = one('[name="layout"]:checked').value;
+  sample.dataset.layout = layout;
   const title = heading.value || initial;
   one("#demo-heading").textContent = title;
   likes.textContent = "♡  Like · " + count;
@@ -32,7 +34,7 @@ function update() {
       '"}} onClick={() => setLikes(n => n + 1)}>♡ Like · {likes}</button>',
   ];
   code.textContent = [
-    "<article>",
+    layout === "card" ? "<article>" : `<article className="${layout}">`,
     ...lines.filter((_, i) => checks[i].checked).map((line) => "  " + line),
     "</article>",
   ].join("\n");
@@ -61,6 +63,7 @@ one(".reset").addEventListener("click", () => {
   heading.value = initial;
   for (const input of checks) input.checked = true;
   colours[0].checked = true;
+  one('[name="layout"]').checked = true;
   showCode(false);
   update();
 });
@@ -125,40 +128,70 @@ if (
   });
 }
 
-// Scroll story: the demo page assembles as steps are chosen or scrolled into view.
+// Surprise me: random heading, colour and layout.
 {
-  const story = one(".story");
-  const win = story.querySelector(".window");
-  const tabs = [...story.querySelectorAll("[data-step]")].filter(
-    (el) => el.tagName === "BUTTON",
-  );
-  const out = story.querySelector("code");
-  const snippets = [
-    "<h1>Hello, world</h1>",
-    '<img src="shapes.svg" alt="Bright shapes" />',
-    "<h1 style={{ color: accent }}>…</h1>",
-    "<button style={{ background: accent }}>\n  Get started\n</button>",
+  const titles = [
+    "Tiny Café Notes",
+    "Moon Mail",
+    "Field Guide to Clouds",
+    "Sunday Sketches",
+    "Pocket Garden",
   ];
-  const show = (n) => {
-    win.dataset.step = n;
-    for (const tab of tabs)
-      tab.setAttribute("aria-selected", tab.dataset.step === String(n));
-    out.textContent = snippets.slice(0, n).join("\n\n");
+  const layouts = [...document.querySelectorAll('[name="layout"]')];
+  const pick = (list, not) => {
+    let item;
+    do item = list[Math.floor(Math.random() * list.length)];
+    while (list.length > 1 && item === not);
+    return item;
   };
-  for (const tab of tabs)
-    tab.addEventListener("click", () => show(+tab.dataset.step));
-  show(1);
-  let timer = 0;
-  const auto = () => {
-    clearInterval(timer);
-    timer = setInterval(() => show((+win.dataset.step % 4) + 1), 2600);
-  };
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-    new IntersectionObserver(
-      ([e]) => (e.isIntersecting ? auto() : clearInterval(timer)),
-      {
-        threshold: 0.5,
-      },
-    ).observe(story);
-  story.addEventListener("click", () => clearInterval(timer));
+  one("#surprise").addEventListener("click", () => {
+    heading.value = pick(titles, heading.value);
+    one('[data-block="heading"]').checked = true;
+    pick(colours, one('[name="colour"]:checked')).checked = true;
+    pick(layouts, one('[name="layout"]:checked')).checked = true;
+    update();
+  });
+  for (const input of layouts) input.addEventListener("change", update);
+}
+
+// Hero blocks can be dragged; they spring back on release.
+if (
+  matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)")
+    .matches
+) {
+  for (const piece of document.querySelectorAll(".piece")) {
+    let start = null;
+    let moved = false;
+    piece.addEventListener("pointerdown", (e) => {
+      start = { x: e.clientX, y: e.clientY };
+      moved = false;
+      piece.setPointerCapture(e.pointerId);
+    });
+    piece.addEventListener("pointermove", (e) => {
+      if (!start) return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      if (!moved && Math.hypot(dx, dy) < 6) return;
+      moved = true;
+      piece.classList.remove("settling");
+      piece.classList.add("dragging");
+      piece.style.setProperty("--dx", dx + "px");
+      piece.style.setProperty("--dy", dy + "px");
+    });
+    const end = () => {
+      start = null;
+      piece.classList.remove("dragging");
+      if (!moved) return;
+      piece.classList.add("settling");
+      piece.style.setProperty("--dx", "0px");
+      piece.style.setProperty("--dy", "0px");
+    };
+    piece.addEventListener("pointerup", end);
+    piece.addEventListener("pointercancel", end);
+    piece.addEventListener("click", (e) => {
+      if (moved) e.preventDefault();
+      moved = false;
+    });
+    piece.addEventListener("dragstart", (e) => e.preventDefault());
+  }
 }

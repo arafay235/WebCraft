@@ -355,27 +355,6 @@
         <i></i><i></i><i></i><i></i>
       </div>
     </main>
-    <section class="story" id="story" aria-labelledby="story-title">
-      <h2 id="story-title">Watch a page assemble itself</h2>
-      <p class="lede">Four blocks, one page, real React underneath. Scroll on or press a step.</p>
-      <div class="stage">
-        <ol class="steps" role="tablist" aria-label="Build steps">
-          <li><button type="button" role="tab" data-step="1" aria-selected="true"><b>1</b> Drop a heading</button></li>
-          <li><button type="button" role="tab" data-step="2" aria-selected="false"><b>2</b> Add an image</button></li>
-          <li><button type="button" role="tab" data-step="3" aria-selected="false"><b>3</b> Pick a colour</button></li>
-          <li><button type="button" role="tab" data-step="4" aria-selected="false"><b>4</b> Add a button</button></li>
-        </ol>
-        <div class="window" data-step="1">
-          <div class="wbar"><i></i><i></i><i></i><span>my-site / Home</span></div>
-          <div class="canvas" aria-hidden="true">
-            <h3 class="s-heading">Hello, world</h3>
-            <div class="s-image"></div>
-            <a class="s-button">Get started</a>
-          </div>
-          <pre class="s-code" aria-label="Generated React code"><code></code></pre>
-        </div>
-      </div>
-    </section>
     <a class="credit" href="https://github.com/arafay235/WebCraft"
       >Made by Abdul Rafay
       <svg
@@ -433,6 +412,7 @@
           <div class="controls">
             <div class="control-title">
               <h3>Blocks</h3>
+              <button class="surprise" type="button" id="surprise" title="Random heading, colour and layout">✨ Surprise me</button>
               <button class="reset" title="Reset demo" aria-label="Reset demo">
                 <svg
                   aria-hidden="true"
@@ -523,6 +503,11 @@
                 >Button<input type="checkbox" checked data-block="button"
               /></label>
             </div>
+            <div class="layouts" role="radiogroup" aria-label="Layout">
+              <label><input type="radio" name="layout" value="card" checked /><span>Card</span></label>
+              <label><input type="radio" name="layout" value="banner" /><span>Banner</span></label>
+              <label><input type="radio" name="layout" value="quiet" /><span>Quiet</span></label>
+            </div>
             <label class="field"
               >Heading text<input
                 type="text"
@@ -557,7 +542,11 @@
                   name="colour"
                   aria-label="Rust"
                   value="#b74917" /><span></span
-              ></label>
+              ></label><label style="--color: #c2255c"
+                ><input type="radio" name="colour" aria-label="Rose" value="#c2255c" /><span></span></label
+              ><label style="--color: #9a6700"
+                ><input type="radio" name="colour" aria-label="Gold" value="#9a6700" /><span></span></label
+              >
             </fieldset>
           </div>
           <div class="demo-space">

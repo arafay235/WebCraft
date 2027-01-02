@@ -1156,167 +1156,132 @@ fieldset input:focus-visible + span {
   }
 }
 
-/* Scroll story: a page assembling itself. */
-.story {
-  width: min(1040px, 92vw);
-  margin: 2rem auto 3.5rem;
-  text-align: center;
+/* Demo: layouts, surprise button and the extra accent colours. */
+.control-title {
+  gap: 10px;
 }
-.story h2 {
-  font-size: clamp(26px, 4vw, 40px);
-  letter-spacing: -0.03em;
-  margin: 0 0 0.4em;
+.control-title h3 {
+  margin-right: auto;
 }
-.story .lede {
-  margin: 0 0 1.6rem;
-  opacity: 0.8;
-}
-.stage {
-  display: grid;
-  grid-template-columns: 220px 1fr;
-  gap: 1.4rem;
-  text-align: left;
-  align-items: start;
-}
-.steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.6rem;
-}
-.steps button {
-  width: 100%;
-  font: inherit;
+.surprise {
+  font-size: 14px;
   font-weight: 700;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
   color: var(--ink);
-  background: transparent;
-  border: 2px solid var(--line);
-  border-radius: 14px;
-  padding: 0.8rem 1rem;
-  text-align: left;
-  cursor: pointer;
-  display: flex;
-  gap: 0.7rem;
-  align-items: center;
-  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+  background: var(--mint);
+  border: 1px solid var(--line);
+  transition: transform 0.15s;
 }
-.steps button b {
+.surprise:hover {
+  transform: rotate(-3deg) scale(1.05);
+}
+.layouts {
   display: grid;
-  place-items: center;
-  width: 1.7em;
-  height: 1.7em;
-  border-radius: 50%;
-  background: var(--line);
-}
-.steps button[aria-selected="true"] {
-  border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 18%, transparent);
-  transform: translateX(4px);
-}
-.steps button[aria-selected="true"] b {
-  background: var(--primary);
-  color: #102940;
-}
-.steps button:focus-visible {
-  outline: 3px solid #1db2a5;
-  outline-offset: 2px;
-}
-.window {
-  --accent: #eb8725;
-  border: 2px solid var(--line);
-  border-radius: 16px;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  grid-template-rows: auto 1fr;
-}
-.window .wbar {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
-  padding: 0.6rem 0.9rem;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
+  margin-top: 18px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--mint);
 }
-.window .wbar i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--line);
+.layouts label {
+  position: relative;
 }
-.window .wbar span {
-  margin-left: 0.6rem;
-  opacity: 0.7;
-}
-.canvas {
-  display: grid;
-  gap: 1rem;
-  align-content: start;
-  padding: 1.4rem;
-  min-height: 300px;
-}
-.canvas > * {
-  margin: 0;
-  transition: opacity 0.4s, transform 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
-}
-.window[data-step="1"] .s-image,
-.window[data-step="1"] .s-button,
-.window[data-step="2"] .s-button,
-.window[data-step="3"] .s-button {
+.layouts input {
+  position: absolute;
+  inset: 0;
   opacity: 0;
-  transform: translateY(-18px) scale(0.96);
-}
-.window[data-step="1"] .s-image {
-  display: block;
-}
-.s-heading {
-  font-size: clamp(24px, 3.4vw, 36px);
-  letter-spacing: -0.03em;
-  color: var(--accent);
-  transition: color 0.4s;
-}
-.window[data-step="3"] { --accent: #1db2a5; }
-.window[data-step="4"] { --accent: #1db2a5; }
-.s-image {
-  height: 120px;
-  border-radius: 12px;
-  background:
-    radial-gradient(circle at 25% 40%, #ffcf59 0 14%, transparent 15%),
-    radial-gradient(circle at 70% 60%, #c4a5ff 0 16%, transparent 17%),
-    #1b3a57;
-}
-.s-button {
-  justify-self: start;
-  padding: 0.65rem 1.2rem;
-  border-radius: 12px;
-  background: var(--accent);
-  color: #102940;
-  font-weight: 800;
-}
-.s-code {
   margin: 0;
-  padding: 1.2rem;
-  border-left: 1px solid var(--line);
-  font: 12.5px/1.6 ui-monospace, Consolas, monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  text-align: left;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
 }
-@media (max-width: 760px) {
-  .stage {
-    grid-template-columns: 1fr;
+.layouts span {
+  display: block;
+  text-align: center;
+  padding: 7px 0;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 14px;
+  pointer-events: none;
+}
+.layouts input:checked + span {
+  background: var(--paper);
+  box-shadow: 0 1px 4px #0003;
+}
+.layouts input:focus-visible + span {
+  outline: 3px solid var(--green);
+}
+.sample {
+  transition: background 0.3s;
+}
+.sample[data-layout="banner"] {
+  background: var(--accent);
+  align-items: stretch;
+}
+.sample[data-layout="banner"] h3,
+.sample[data-layout="banner"] p {
+  color: #fff;
+}
+.sample[data-layout="banner"] img {
+  order: 5;
+  height: 100px;
+}
+.sample[data-layout="banner"] button {
+  background: #fff;
+  color: var(--accent);
+  align-self: flex-start;
+}
+.sample[data-layout="quiet"] {
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+}
+.sample[data-layout="quiet"] img {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+}
+.sample[data-layout="quiet"] h3 {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* Hero blocks can be picked up and thrown; they spring back. */
+@media (prefers-reduced-motion: no-preference) {
+  .piece {
+    translate: calc(var(--px, 0) * var(--depth, 10) * 1px + var(--dx, 0px))
+      calc(var(--py, 0) * var(--depth, 10) * 1px + var(--dy, 0px));
+    touch-action: none;
+    cursor: grab;
   }
-  .steps {
-    grid-template-columns: 1fr 1fr;
+  .piece.settling {
+    transition:
+      transform 0.22s,
+      translate 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
   }
-  .window {
-    grid-template-columns: 1fr;
+  .piece.dragging {
+    cursor: grabbing;
+    z-index: 5;
+    animation-play-state: running, paused;
+    filter: drop-shadow(0 14px 12px #0005);
   }
-  .s-code {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-  }
+}
+.layouts {
+  margin-bottom: 4px;
+}
+fieldset label {
+  margin-right: 8px;
+}
+fieldset label {
+  margin: 10px 6px 0 2px;
+}
+fieldset span {
+  width: 32px;
+  height: 32px;
+}
+.layouts + .field {
+  margin-top: 14px;
 }
