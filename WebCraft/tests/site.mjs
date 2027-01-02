@@ -118,6 +118,17 @@ async function test(width, offline = false) {
     );
   };
   await show("how");
+  await use(page.locator("#play"));
+  await page.waitForFunction(
+    () => document.querySelectorAll("[data-block]:checked").length === 4,
+  );
+  for (const layout of ["quiet", "banner", "card"]) {
+    await use(page.locator('.layouts input[value="' + layout + '"]'));
+    assert.equal(
+      await page.locator(".sample").getAttribute("data-layout"),
+      layout,
+    );
+  }
   await use(page.locator('[data-block="image"]'));
   assert.ok(await page.locator("#demo-image").isHidden());
 

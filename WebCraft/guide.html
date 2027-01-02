@@ -342,9 +342,10 @@
             </dd>
             <dt>Inventory</dt>
             <dd>
-              Open a category or search all categories. Click a tile to insert
-              it at your selection, or drag it to a highlighted gap. If a tile
-              is locked, check <a href="#quests">Free build</a>.
+              Hover over a row or focus it with the keyboard to read its
+              description. Click a row to insert the block, or drag it to a
+              highlighted gap. If a block is locked, check
+              <a href="#quests">Free build</a>.
             </dd>
             <dt>Outline</dt>
             <dd>
@@ -484,16 +485,25 @@
             </dd>
           </dl>
           <h3 id="category-media">Media</h3>
+          <p>
+            Drop a file onto a layout or the dotted workbench to add a block.
+            Drop it on a matching Image or Video block to replace the file. On
+            phones, select the block, tap <b>Edit</b> and choose a file. Uploads
+            stay on this device and travel with your downloaded project. Keep
+            embedded media under 7 MB in total. Use URLs for larger files.
+          </p>
           <dl class="terms reference">
             <dt id="block-image">Image</dt>
             <dd>
-              Enter a direct image URL or an image data URL. Write alternative
+              Choose <b>Upload image</b>, drop a PNG, JPG, WebP, GIF or AVIF
+              onto the image field, or paste an image URL. Write alternative
               text for meaningful images. Leave it empty for decoration.
             </dd>
             <dt id="block-video">Video</dt>
             <dd>
-              Paste a direct video file URL. A link to a streaming service’s
-              watch page will not play as a file.
+              Choose <b>Upload video</b> or drop a video file your browser can
+              play (MP4, WebM, MOV or Ogg). You can also paste a direct video
+              file URL. A streaming service’s watch page will not play.
             </dd>
             <dt id="block-icon">Icon</dt>
             <dd>
@@ -642,6 +652,11 @@
             <b>Move into</b> to change its parent.
           </p>
           <ul>
+            <li>
+              Drag a block from the workbench back to <b>Inventory</b> to delete
+              it with its contents. On phones, hold the block and drop it on
+              <b>Blocks</b>. Choose <b>Undo</b> to restore it.
+            </li>
             <li>
               A block cannot go inside itself or one of its children. You can
               move the Page header around the workbench, but it remains the
@@ -827,11 +842,13 @@
           </ul>
           <h3>Read the generated code</h3>
           <p>
-            Select a block and open <b>Blueprint</b> above the workbench. On a
-            phone, tap the code icon in Build. Switch between
-            <code>App.jsx</code> and <code>styles.css</code>. Find the selected
-            block’s highlighted line. A modifier shares its host’s line.
-            <b>Copy code</b> copies the current file.
+            The sun or moon in the top bar switches the editor and code viewer
+            between light and dark themes. Select a block and open
+            <b>Blueprint</b> above the workbench. On a phone, tap the code icon
+            in Build. Switch between <code>App.jsx</code> and
+            <code>styles.css</code>. Find the selected block’s highlighted line.
+            A modifier shares its host’s line. <b>Copy code</b> copies the
+            current file.
           </p>
           <p>
             Blueprint is a read-only view of your site. Change blocks to update
@@ -910,7 +927,8 @@
           <ol class="steps">
             <li>
               Choose <b>Export ZIP</b> in the top bar and extract the archive.
-              On a phone, transfer the ZIP to a computer for these steps.
+              Uploaded files are included in <code>src/media</code>. On a phone,
+              transfer the ZIP to a computer for these steps.
             </li>
             <li>
               Install Node.js 22.12 or newer with npm. Open a terminal in the
@@ -945,7 +963,10 @@ npm run dev</code></pre>
           <h3>Use WebCraft offline</h3>
           <p>
             Download and extract the
-            <a href="https://arafay.dev" target="_blank" rel="noopener"
+            <a
+              href="https://github.com/arafay235/WebCraft"
+              target="_blank"
+              rel="noopener"
               >WebCraft repository</a
             >. Inside the WebCraft folder, open <code>offline.html</code> and
             keep the adjacent resources and source folders in place. Back up

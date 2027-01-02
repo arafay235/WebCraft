@@ -45,6 +45,10 @@ The code icon in **Build** opens Blueprint.
 
 ## Keeping your work safe
 
+Use the sun or moon in the top bar to change the editor and Blueprint theme together. Hover or focus an Inventory row for help. Drag a block back to Inventory to delete it, or hold and drop it onto Blocks on a phone. Undo restores the entire group.
+
+Choose an Image or Video block to browse for a file, or drop a file directly on the workbench. Embedded media stays on this device, travels with project downloads and is packaged in `src/media` in the React export. Keep uploads within 7 MB per project or paste a direct URL for larger media.
+
 WebCraft saves locally in this browser. To keep an independent copy, choose **Download project JSON** from the project menu. Going home from the editor also offers to download an editable `.webcraft.json` backup. Choose **Import project** on the home page or in the project menu to reopen that file or a `.webcraft.zip` export. The editor checks the format and shows the project name, version, pages and block count before you confirm. It reads the ZIP’s `webcraft.json` file, so changes made directly to exported code stay separate.
 
 If a different tab has saved newer content, autosave pauses in this tab. Select the **Unsaved** warning or open the project menu. Download your draft to keep both versions. **Open saved version** loads the browser's copy. **Save this version** asks before replacing it. These actions apply to the whole site.
