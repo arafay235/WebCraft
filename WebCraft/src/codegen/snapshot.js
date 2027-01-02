@@ -1,3 +1,5 @@
+export const MAX_PROJECT_BYTES = 16_000_000;
+
 export function projectData(p) {
   function nested(id) {
     const { type, props, children } = p.nodes[id];
@@ -15,5 +17,12 @@ export function projectData(p) {
   };
 }
 export function snapshot(p) {
-  return JSON.stringify(projectData(p), null, 2);
+  const data = projectData(p);
+  const formatted = JSON.stringify(data, null, 2);
+  // Indentation on deeply nested blocks can push a valid site over the
+  // import limit. Only measure UTF-8 bytes for potentially large files.
+  return formatted.length > MAX_PROJECT_BYTES / 3 &&
+    new Blob([formatted]).size > MAX_PROJECT_BYTES
+    ? JSON.stringify(data)
+    : formatted;
 }

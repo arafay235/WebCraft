@@ -1,3 +1,4 @@
+import { MAX_PROJECT_BYTES } from "./snapshot.js";
 import { MAX_DEPTH, MAX_BLOCKS } from "../editor/pages.js";
 import { reason } from "../editor/model.js";
 import { z } from "zod";
@@ -133,38 +134,57 @@ export function parseProject(raw) {
     nodes,
   };
 }
-export async function readFile(file) {
-  if (file.size > 16e6) throw Error("Choose a project smaller than 16 MB.");
+// Check the editable data before offering to replace the current site. The
+// filename is a picker hint only. Never evaluate code from an imported archive.
+export async function inspectProjectFile(file) {
+  if (file.size > MAX_PROJECT_BYTES)
+    throw Error("Choose a project up to 16 MB.");
+  if (!/\.(json|zip)$/i.test(file.name))
+    throw Error("Choose a WebCraft project (.json) or an exported ZIP.");
   let content;
-  if (/\.zip$/i.test(file.name)) {
+  const zip = /\.zip$/i.test(file.name);
+  if (zip) {
     const { default: JSZip } = await import("jszip");
-    const entry = (await JSZip.loadAsync(await file.arrayBuffer())).file(
-      /(^|\/)webcraft\.json$/,
-    );
+    const bytes = await file.arrayBuffer();
+    const archive = await JSZip.loadAsync(bytes).catch(() => {
+      throw Error("This ZIP cannot be read. Choose an intact WebCraft export.");
+    });
+    const entry = archive.file(/(^|\/)webcraft\.json$/);
     if (entry.length !== 1)
       throw Error("Expected one webcraft.json in this ZIP.");
     content = await new Promise((resolve, reject) => {
-      let result = "";
-      const stream = entry[0].internalStream("string");
+      const chunks = [];
+      let size = 0;
+      const stream = entry[0].internalStream("uint8array");
       stream.on("data", (chunk) => {
-        result += chunk;
-        if (result.length > 16e6) {
+        size += chunk.byteLength;
+        if (size > MAX_PROJECT_BYTES) {
           stream.pause();
           reject(Error("Project exceeds 16 MB."));
-        }
+        } else chunks.push(chunk);
       });
       stream
-        .on("error", reject)
-        .on("end", () => resolve(result))
+        .on("error", () => reject(Error("The project in this ZIP is damaged.")))
+        .on("end", () => resolve(new Blob(chunks).text()))
         .resume();
     });
   } else content = await file.text();
-  return parseProject(JSON.parse(content));
+  const raw = JSON.parse(content);
+  if (!raw || typeof raw !== "object" || !("version" in raw))
+    throw Error("No WebCraft project found. Choose a file saved by WebCraft.");
+  return { project: parseProject(raw), version: raw.version, zip };
+}
+export async function readFile(file) {
+  return (await inspectProjectFile(file)).project;
 }
 export function download(name, data) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([data]));
+  const blob = new Blob([data], {
+    type: name.endsWith(".json") ? "application/json" : "application/zip",
+  });
+  a.href = URL.createObjectURL(blob);
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  return blob.size;
 }

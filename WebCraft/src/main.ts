@@ -4,13 +4,11 @@ import { createStore } from "zustand/vanilla";
 import { Immer } from "immer";
 import {
   DndContext,
-  TouchSensor,
   KeyboardSensor,
   useSensor,
   useSensors,
   useDraggable,
   useDroppable,
-  pointerWithin,
   rectIntersection,
   DragOverlay,
 } from "@dnd-kit/core";
@@ -66,10 +64,6 @@ function Editor() {
 function Workbench() {
   const [drag, setDrag] = React.useState("");
   const sensors = useSensors(
-    // A scroll must never reorder the user's site. Only a deliberate hold starts a touch drag.
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 300, tolerance: 8 },
-    }),
     useSensor(KeyboardSensor, {
       // Preserve Enter for native button activation (select or insert).
       keyboardCodes: {
@@ -95,9 +89,7 @@ function Workbench() {
         },
       },
       collisionDetection: (args) => {
-        const hits = args.pointerCoordinates
-          ? pointerWithin(args)
-          : rectIntersection(args);
+        const hits = rectIntersection(args);
         return hits.sort((a, b) => {
           const x = document.getElementById("slot-" + a.id),
             y = document.getElementById("slot-" + b.id);

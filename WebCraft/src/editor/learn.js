@@ -297,7 +297,7 @@ export function progress({ nodes, root }) {
 }
 const prefKey = "webcraft.preferences";
 export function preferences() {
-  const base = { day: true, muted: true, free: true, earned: [] };
+  const base = { day: false, muted: true, free: true, earned: [] };
   try {
     const data = JSON.parse(localStorage.getItem(prefKey));
     const earned = new Set(Array.isArray(data?.earned) ? data.earned : []);
@@ -332,6 +332,26 @@ function snap() {
 }
 export function learning(store) {
   let timer;
+  // The guide can change the theme in a separate tab. Do not write
+  // the editor's other preferences back when accepting that change.
+  let syncing = false;
+  function syncTheme() {
+    const { day } = preferences();
+    if (day === store.getState().day) return;
+    syncing = true;
+    try {
+      store.setState({ day });
+    } finally {
+      syncing = false;
+    }
+  }
+  window.addEventListener("storage", (event) => {
+    if (event.key === prefKey || event.key === null) syncTheme();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) syncTheme();
+  });
+
   function notice(message) {
     clearTimeout(timer);
     store.setState({ message });
@@ -342,10 +362,11 @@ export function learning(store) {
     if (day !== prev.day)
       document.documentElement.dataset.theme = day ? "day" : "night";
     if (
-      day !== prev.day ||
-      muted !== prev.muted ||
-      free !== prev.free ||
-      earned !== prev.earned
+      !syncing &&
+      (day !== prev.day ||
+        muted !== prev.muted ||
+        free !== prev.free ||
+        earned !== prev.earned)
     ) {
       try {
         localStorage.setItem(

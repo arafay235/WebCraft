@@ -1,23 +1,1064 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
-<title>WebCraft • Workbench</title>
-<link rel="icon" id="small-mark" type="image/png" href="./resources/favicon.png">
-<link rel="preload" as="image" id="brand-mark" media="(min-width: 760px) and (pointer: fine), (min-width: 760px) and (min-height: 521px), (min-width: 961px)" href="./resources/brand-mark-header.webp">
-<link rel="preload" as="image" id="wordmark" media="(width > 960px)" href="./resources/brand-name-header.webp">
-<link rel="stylesheet" href="./src/editor/style.css">
-</head>
-<body>
-<div id="root">
-<div class="opening" role="status">
-<picture><source media="(max-width: 759px), (pointer: coarse) and (max-width: 960px) and (max-height: 520px)" srcset="./resources/favicon.png"><img src="./resources/brand-mark-header.webp" alt="" width="48" height="48"></picture>
-<strong>Opening WebCraft…</strong>
-<a href="">Reload editor</a>
-<noscript>Enable JavaScript to use WebCraft.</noscript>
-</div>
-</div>
-<script type="module" src="./src/main.ts"></script>
-</body>
+<html lang="en" data-theme="night">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0c1625" />
+    <title>WebCraft · Build websites, block by block</title>
+    <meta
+      name="description"
+      content="Build multi-page websites with visual blocks, a live preview and real React code. Start free in your browser, with no account needed."
+    />
+    <link rel="icon" type="image/png" href="./resources/favicon.png" />
+    <script>
+      try {
+        if (
+          JSON.parse(localStorage.getItem("webcraft.preferences"))?.day === true
+        )
+          document.documentElement.dataset.theme = "day";
+      } catch {
+        /* Browsing without storage uses the default theme. */
+      }
+    </script>
+    <link rel="stylesheet" href="./src/site/base.css" />
+    <link rel="stylesheet" href="./src/site/home.css" />
+  </head>
+
+  <body class="landing">
+    <nav class="links" aria-label="Explore WebCraft">
+      <a href="#how" aria-haspopup="dialog"
+        ><svg
+          aria-hidden="true"
+          class="ico"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+        >
+          <path d="M7 5l12 7-12 7V5Z" /></svg
+        >Try demo</a
+      >
+      <a
+        class="importLink"
+        href="./editor.html#import"
+        aria-label="Import project"
+        ><span>Import<span class="longLabel"> project</span></span></a
+      >
+      <a href="#features" aria-haspopup="dialog">Features</a>
+      <a href="#faq" aria-haspopup="dialog">FAQ</a>
+      <button
+        type="button"
+        id="theme"
+        title="Switch to light theme"
+        aria-label="Switch to light theme"
+      >
+        <svg
+          aria-hidden="true"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          fill="none"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"
+          />
+        </svg>
+        <svg
+          aria-hidden="true"
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          fill="none"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M20.8 14A9 9 0 1 1 10 3.2 7.6 7.6 0 0 0 20.8 14Z" />
+        </svg>
+      </button>
+    </nav>
+    <main class="board">
+      <svg
+        class="connections"
+        aria-hidden="true"
+        viewBox="0 0 1000 600"
+        preserveAspectRatio="none"
+        fill="none"
+      >
+        <circle class="heading" cx="280" cy="293" r="3.5" />
+        <circle class="image" cx="660" cy="132" r="3.5" />
+        <circle class="button" cx="685" cy="405" r="3.5" />
+        <circle class="colour" cx="416" cy="452" r="3.5" />
+        <path class="heading" d="M150 126 V254 Q150 293 192 293 H280" />
+        <path
+          class="image"
+          d="M850 144 V123 Q850 77 808 77 H690 Q660 77 660 105 V132"
+        />
+        <path
+          class="colour"
+          d="M180 456 V475 Q180 512 217 512 H385 Q416 512 416 483 V452"
+        />
+        <path class="button" d="M820 444 V430 Q820 405 791 405 H685" />
+      </svg>
+      <div class="hero">
+        <h1 class="title">
+          <img
+            fetchpriority="high"
+            width="896"
+            height="488"
+            src="./resources/brand-name.webp"
+            alt="WebCraft"
+          />
+        </h1>
+        <p class="tagline">
+          Build websites,
+          <span
+            >block by block.<svg
+              class="swash"
+              aria-hidden="true"
+              viewBox="0 0 244 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.7"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            >
+              <path
+                d="M3 12Q85 -1 242 6Q127 6 11 15Z"
+                fill="#ffc53e"
+                stroke="none"
+              /></svg
+          ></span>
+        </p>
+        <p class="pitch">
+          Drag blocks into place, preview live and export React code.
+        </p>
+        <div class="launch">
+          <a href="./editor.html" class="key start"
+            >Start building
+            <svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M4 12h16m-7-7 7 7-7 7" /></svg
+          ></a>
+          <a href="./guide.html" class="key handbook"
+            ><svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path
+                d="M12 6C8 3 5 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-3-1-6-2-10 1v14"
+              /></svg
+            >User guide</a
+          >
+        </div>
+      </div>
+
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+        width="0"
+        height="0"
+        style="position: absolute"
+      >
+        <defs>
+          <path
+            id="face"
+            d="M12 2 H42 L50 10 H72 L80 2 H172 Q182 2 182 12 V56 Q182 66 172 66 H80 L72 74 H50 L42 66 H12 Q2 66 2 56 V12 Q2 2 12 2 Z"
+          />
+        </defs>
+      </svg>
+      <a
+        class="piece heading"
+        href="./guide.html#block-heading"
+        aria-label="Heading block guide"
+      >
+        <svg
+          class="puzzle"
+          aria-hidden="true"
+          viewBox="0 0 184 82"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <use href="#face" y="6" fill="var(--side)" />
+          <use href="#face" fill="var(--paint)" />
+          <path
+            stroke="white"
+            opacity=".5"
+            d="M9 14 Q9 9 14 9 H38 M84 9 H170 Q175 9 175 14"
+          />
+        </svg>
+        <svg
+          class="glyph"
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.7"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <path d="M4 4v16M15 4v16M4 12h11m3 1 3-2v9" /></svg
+        >Heading</a
+      >
+      <a
+        class="piece image"
+        href="./guide.html#block-image"
+        aria-label="Image block guide"
+      >
+        <svg
+          class="puzzle"
+          aria-hidden="true"
+          viewBox="0 0 184 82"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <use href="#face" y="6" fill="var(--side)" />
+          <use href="#face" fill="var(--paint)" />
+          <path
+            stroke="white"
+            opacity=".5"
+            d="M9 14 Q9 9 14 9 H38 M84 9 H170 Q175 9 175 14"
+          />
+        </svg>
+        <svg
+          aria-hidden="true"
+          class="ico glyph"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+        >
+          <path d="M3 5h18v14H3z M3 16l5-5 5 5 3-3 5 5M15 9h1" /></svg
+        >Image</a
+      >
+      <a
+        class="piece colour"
+        href="./guide.html#block-colour"
+        aria-label="Colour block guide"
+      >
+        <svg
+          class="puzzle"
+          aria-hidden="true"
+          viewBox="0 0 184 82"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <use href="#face" y="6" fill="var(--side)" />
+          <use href="#face" fill="var(--paint)" />
+          <path
+            stroke="white"
+            opacity=".5"
+            d="M9 14 Q9 9 14 9 H38 M84 9 H170 Q175 9 175 14"
+          />
+        </svg>
+        <svg
+          class="glyph"
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.7"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <path d="M12 2s-8 9-8 13a8 8 0 0 0 16 0c0-4-8-13-8-13Z" />
+          <path d="M8 15q0 3 3 3" /></svg
+        >Colour</a
+      >
+      <a
+        class="piece button"
+        href="./guide.html#block-button"
+        aria-label="Button block guide"
+      >
+        <svg
+          class="puzzle"
+          aria-hidden="true"
+          viewBox="0 0 184 82"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <use href="#face" y="6" fill="var(--side)" />
+          <use href="#face" fill="var(--paint)" />
+          <path
+            stroke="white"
+            opacity=".5"
+            d="M9 14 Q9 9 14 9 H38 M84 9 H170 Q175 9 175 14"
+          />
+        </svg>
+        <svg
+          aria-hidden="true"
+          class="ico glyph"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+        >
+          <path d="M3 6h18v10H3z M9 11h6" /></svg
+        >Button<svg
+          class="pointer"
+          aria-hidden="true"
+          viewBox="0 0 40 40"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.7"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <path d="M4 3L35 18L21 21L17 35Z" fill="white" />
+          <path d="M5 3L35 18L21 21L17 35Z" stroke="none" fill="#fff" /></svg
+      ></a>
+      <div class="sparkles" aria-hidden="true">
+        <i></i><i></i><i></i><i></i>
+      </div>
+    </main>
+    <a class="credit" href="https://github.com/arafay235/WebCraft"
+      >Made by Abdul Rafay
+      <svg
+        aria-hidden="true"
+        class="ico"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+      >
+        <path d="M5 19 19 5M6 5h13v13" /></svg
+    ></a>
+    <dialog id="how" class="panel-window" aria-labelledby="title-how">
+      <header>
+        <button class="home-link close" aria-label="Back to home" autofocus>
+          <svg
+            aria-hidden="true"
+            class="ico"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M20 12H4m7-7-7 7 7 7" /></svg
+          >Home
+        </button>
+        <h2 id="title-how">Build a card</h2>
+        <button class="dismiss" aria-label="Close demo">
+          <svg
+            aria-hidden="true"
+            class="ico"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          >
+            <path d="M5 5l14 14M19 5 5 19" />
+          </svg>
+        </button>
+      </header>
+      <div class="sheet">
+        <div class="demo">
+          <div class="controls">
+            <div class="control-title">
+              <h3>Blocks</h3>
+              <button class="reset" title="Reset demo" aria-label="Reset demo">
+                <svg
+                  aria-hidden="true"
+                  class="ico"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                >
+                  <path d="M4 4v6h6M4 10a8 8 0 1 1 1 7" />
+                </svg>
+                Reset
+              </button>
+            </div>
+            <div class="switches">
+              <label
+                ><svg
+                  aria-hidden="true"
+                  class="ico"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                >
+                  <path d="M3 5h18v14H3z M3 16l5-5 5 5 3-3 5 5M15 9h1" /></svg
+                >Image<input
+                  type="checkbox"
+                  checked
+                  data-block="image" /></label
+              ><label
+                ><svg
+                  aria-hidden="true"
+                  class="ico"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                >
+                  <path d="M5 8V5h14v3m-7-3v14M9 19h6" /></svg
+                >Heading<input
+                  type="checkbox"
+                  checked
+                  data-block="heading" /></label
+              ><label
+                ><svg
+                  aria-hidden="true"
+                  class="ico"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                >
+                  <path d="M3 6h18M3 12h18M3 18h18" /></svg
+                >Paragraph<input
+                  type="checkbox"
+                  checked
+                  data-block="paragraph" /></label
+              ><label
+                ><svg
+                  aria-hidden="true"
+                  class="ico"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                >
+                  <path d="M3 6h18v10H3z M9 11h6" /></svg
+                >Button<input type="checkbox" checked data-block="button"
+              /></label>
+            </div>
+            <label class="field"
+              >Heading text<input
+                type="text"
+                maxlength="45"
+                id="headline"
+                value="Paper &amp; Pixel"
+            /></label>
+            <fieldset>
+              <legend>Accent colour</legend>
+              <label style="--color: #00796f"
+                ><input
+                  type="radio"
+                  name="colour"
+                  aria-label="Teal"
+                  value="#00796f"
+                  checked /><span></span></label
+              ><label style="--color: #6d46bc"
+                ><input
+                  type="radio"
+                  name="colour"
+                  aria-label="Purple"
+                  value="#6d46bc" /><span></span></label
+              ><label style="--color: #2563b0"
+                ><input
+                  type="radio"
+                  name="colour"
+                  aria-label="Blue"
+                  value="#2563b0" /><span></span></label
+              ><label style="--color: #b74917"
+                ><input
+                  type="radio"
+                  name="colour"
+                  aria-label="Rust"
+                  value="#b74917" /><span></span
+              ></label>
+            </fieldset>
+          </div>
+          <div class="demo-space">
+            <div class="preview">
+              <div class="windowbar">
+                <button id="live" aria-pressed="true" aria-controls="demo-live">
+                  <svg
+                    aria-hidden="true"
+                    class="ico"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                  >
+                    <path d="M2 4h20v13H2ZM12 17v4m-4 0h8" />
+                  </svg>
+                  Preview</button
+                ><button id="jsx" aria-pressed="false" aria-controls="code">
+                  <svg
+                    aria-hidden="true"
+                    class="ico"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                  >
+                    <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 3l-4 18" />
+                  </svg>
+                  Code
+                </button>
+              </div>
+              <div class="sample" id="demo-live">
+                <img
+                  id="demo-image"
+                  width="480"
+                  height="182"
+                  src="./resources/shapes.svg"
+                  alt="A pattern of bright geometric shapes"
+                />
+                <h3 id="demo-heading">Paper &amp; Pixel</h3>
+                <p id="demo-paragraph">
+                  A weekly note on design, art and code.
+                </p>
+                <button id="demo-button" type="button">
+                  ♡ &nbsp; Like · 0
+                </button>
+                <p id="empty" hidden>Choose a block to start your page.</p>
+              </div>
+              <pre tabindex="0" id="code" hidden></pre>
+            </div>
+          </div>
+        </div>
+        <div class="next">
+          <p>Your saved project won’t change.</p>
+          <a href="./editor.html"
+            >Open editor
+            <svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M4 12h16m-7-7 7 7-7 7" /></svg
+          ></a>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="features" class="panel-window" aria-labelledby="title-features">
+      <header>
+        <button class="home-link close" aria-label="Back to home" autofocus>
+          <svg
+            aria-hidden="true"
+            class="ico"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M20 12H4m7-7-7 7 7 7" /></svg
+          >Home
+        </button>
+        <h2 id="title-features">Inside WebCraft</h2>
+        <button class="dismiss" aria-label="Close features">
+          <svg
+            aria-hidden="true"
+            class="ico"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          >
+            <path d="M5 5l14 14M19 5 5 19" />
+          </svg>
+        </button>
+      </header>
+      <div class="sheet">
+        <p class="aside">Choose a feature to see how it works in the guide.</p>
+        <div class="grid">
+          <a href="./guide.html#pages"
+            ><svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M4 5h11v16H4zM8 2h11v15M7 10h5M7 14h4" />
+            </svg>
+            <h3>
+              Pages that connect
+              <svg
+                aria-hidden="true"
+                class="ico"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+              >
+                <path d="M5 19 19 5M6 5h13v13" />
+              </svg>
+            </h3>
+            <p>
+              Build a portfolio, add a contact page and link them with your own
+              buttons.
+            </p></a
+          ><a href="./guide.html#mobile"
+            ><svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M6 2h12v20H6zM11 18h2" />
+            </svg>
+            <h3>
+              A view for every screen
+              <svg
+                aria-hidden="true"
+                class="ico"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+              >
+                <path d="M5 19 19 5M6 5h13v13" />
+              </svg>
+            </h3>
+            <p>
+              Switch between desktop, tablet and phone previews. Keep building
+              on your phone.
+            </p></a
+          ><a href="./guide.html#logic"
+            ><svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M4 3l5 18 3-7 8-3zM13 14l6 6" />
+            </svg>
+            <h3>
+              Interactive blocks
+              <svg
+                aria-hidden="true"
+                class="ico"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+              >
+                <path d="M5 19 19 5M6 5h13v13" />
+              </svg>
+            </h3>
+            <p>
+              Wire a button to a counter, reveal a message or repeat a list.
+            </p></a
+          ><a href="./guide.html#quests"
+            ><svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" />
+            </svg>
+            <h3>
+              Four hands-on quests
+              <svg
+                aria-hidden="true"
+                class="ico"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+              >
+                <path d="M5 19 19 5M6 5h13v13" />
+              </svg>
+            </h3>
+            <p>
+              Make your first profile card and unlock new tools as you learn.
+            </p></a
+          ><a href="./guide.html#reuse"
+            ><svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M2 8l10-5 10 5-10 5zm0 5 10 5 10-5m-20 4 10 5 10-5" />
+            </svg>
+            <h3>
+              A personal block library
+              <svg
+                aria-hidden="true"
+                class="ico"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+              >
+                <path d="M5 19 19 5M6 5h13v13" />
+              </svg>
+            </h3>
+            <p>
+              Save a whole section, including its styles and actions, and reuse
+              it in another design.
+            </p></a
+          ><a href="./guide.html#export"
+            ><svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M4 4h6l2 3h9v13H3V4h1ZM12 10v7m-3-3 3 3 3-3" />
+            </svg>
+            <h3>
+              A React project to keep
+              <svg
+                aria-hidden="true"
+                class="ico"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+              >
+                <path d="M5 19 19 5M6 5h13v13" />
+              </svg>
+            </h3>
+            <p>
+              Download the source, edit it in your own tools and host your site
+              where you choose.
+            </p></a
+          >
+        </div>
+      </div>
+    </dialog>
+    <dialog id="faq" class="panel-window" aria-labelledby="title-faq">
+      <header>
+        <button class="home-link close" aria-label="Back to home" autofocus>
+          <svg
+            aria-hidden="true"
+            class="ico"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M20 12H4m7-7-7 7 7 7" /></svg
+          >Home
+        </button>
+        <h2 id="title-faq">Common questions</h2>
+        <button class="dismiss" aria-label="Close faq">
+          <svg
+            aria-hidden="true"
+            class="ico"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          >
+            <path d="M5 5l14 14M19 5 5 19" />
+          </svg>
+        </button>
+      </header>
+      <div class="sheet">
+        <details>
+          <summary>
+            Do I need to know how to code?<svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M4 12h16M12 4v16" />
+            </svg>
+          </summary>
+          <p>
+            You can build and preview a site with visual blocks alone. When
+            you’re curious about the code, open Blueprint to see the React and
+            CSS behind the selected block.
+          </p>
+        </details>
+        <details>
+          <summary>
+            Is WebCraft free to use?<svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M4 12h16M12 4v16" />
+            </svg>
+          </summary>
+          <p>
+            Yes. You can build, preview and export in your browser without
+            signing up or entering payment details.
+          </p>
+        </details>
+        <details>
+          <summary>
+            Where is my work saved?<svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M4 12h16M12 4v16" />
+            </svg>
+          </summary>
+          <p>
+            WebCraft keeps one current project in this browser on this device.
+            Choose <strong>Download project JSON</strong> in the project menu to
+            back it up. Choose <strong>Import project</strong> to continue from
+            that file or a WebCraft ZIP on any device.
+            <a href="./guide.html#save">Learn about saving and recovery</a>.
+          </p>
+        </details>
+        <details>
+          <summary>
+            Can I build on my phone?<svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M4 12h16M12 4v16" />
+            </svg>
+          </summary>
+          <p>
+            Yes. Tap Blocks to add content, Build to arrange it, View to see the
+            page and Edit to change the selected block.
+            <a href="./guide.html#mobile">Take the phone tour</a>.
+          </p>
+        </details>
+        <details>
+          <summary>
+            How do I put my site online?<svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M4 12h16M12 4v16" />
+            </svg>
+          </summary>
+          <p>
+            Choose <strong>Export ZIP</strong> to download a Vite and React
+            project. Extract it, install the dependencies, run the build and
+            publish its dist folder on a static host.
+            <a href="./guide.html#export">Follow the publishing steps</a>.
+          </p>
+        </details>
+        <div class="next">
+          <a href="./guide.html#help"
+            >Troubleshooting
+            <svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M4 12h16m-7-7 7 7-7 7" /></svg
+          ></a>
+        </div>
+      </div>
+    </dialog>
+    <script type="module">
+      if (location.protocol === "file:") {
+        for (const a of document.querySelectorAll('a[href^="./editor.html"]'))
+          a.href = "./offline.html" + a.hash;
+        const local = document.createElement("script");
+        local.src = "./resources/site-offline.js";
+        document.head.append(local);
+      } else {
+        import("./src/site/home.js");
+      }
+    </script>
+  </body>
 </html>

@@ -1,0 +1,1141 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0c1625" />
+    <title>User guide · WebCraft</title>
+    <meta
+      name="description"
+      content="Learn WebCraft from your first block to an exported React site. Find examples, shortcuts and help with saving and recovery."
+    />
+    <link rel="icon" type="image/png" href="./resources/favicon.png" />
+    <script>
+      try {
+        if (
+          JSON.parse(localStorage.getItem("webcraft.preferences"))?.day === true
+        )
+          document.documentElement.dataset.theme = "day";
+      } catch {
+        /* Browsing without storage uses the default theme. */
+      }
+    </script>
+    <link rel="stylesheet" href="./src/site/base.css" />
+    <link rel="stylesheet" href="./src/site/guide.css" />
+  </head>
+  <body class="manual">
+    <a href="#main" class="skip">Skip to content</a>
+    <header class="top">
+      <div class="wrap bar">
+        <a class="wordmark" aria-label="Back to home" href="./index.html"
+          ><span class="home-link"
+            ><svg
+              aria-hidden="true"
+              class="ico"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M20 12H4m7-7-7 7 7 7" />
+            </svg>
+            Home</span
+          ><img
+            alt=""
+            src="./resources/brand-name-header.webp"
+            width="108"
+            height="36"
+        /></a>
+        <nav id="nav" aria-label="Main">
+          <a tabindex="0" href="./index.html#how">Try demo</a>
+          <a tabindex="0" href="./index.html#features">Features</a>
+          <a tabindex="0" href="./guide.html" aria-current="page">User guide</a>
+          <a tabindex="0" href="./index.html#faq">FAQ</a>
+        </nav>
+        <div class="actions">
+          <button
+            type="button"
+            id="theme"
+            title="Switch to light theme"
+            aria-label="Switch to light theme"
+          >
+            <svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"
+              />
+            </svg>
+            <svg
+              aria-hidden="true"
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M20.8 14A9 9 0 1 1 10 3.2 7.6 7.6 0 0 0 20.8 14Z" />
+            </svg>
+          </button>
+          <a href="./editor.html" class="btn ink"
+            >Open editor
+            <svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M5 19 19 5M6 5h13v13" /></svg
+          ></a>
+          <button
+            type="button"
+            id="menu"
+            aria-label="Navigation menu"
+            aria-controls="nav"
+            aria-expanded="false"
+          >
+            <svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M3 6h18M3 12h18M3 18h18" /></svg
+            ><svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M5 5l14 14M19 5 5 19" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap guide-layout" id="main">
+      <aside class="sidebar" aria-label="Guide navigation">
+        <div class="guide-tools">
+          <label class="searchbox"
+            ><svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6" /></svg
+            ><input
+              type="search"
+              id="find"
+              placeholder="Search the guide"
+              aria-label="Search the guide"
+              autocomplete="off"
+            /><kbd>/</kbd></label
+          >
+          <button class="chapters" aria-expanded="false" aria-controls="toc">
+            Contents
+            <svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+        </div>
+        <div id="matches" hidden>
+          <p role="status" id="result-count"></p>
+          <div id="results"></div>
+        </div>
+        <nav aria-label="Guide contents" id="toc">
+          <h2>Get started</h2>
+          <a href="#start">Your first site</a
+          ><a href="#workspace">Editor tour</a
+          ><a href="#mobile">Phones & tablets</a>
+          <h2>Build</h2>
+          <a href="#blocks">Block reference</a
+          ><a href="#design">Layout & styling</a
+          ><a href="#reuse">Move & reuse</a
+          ><a href="#pages">Pages & navigation</a
+          ><a href="#logic">Counters & logic</a><a href="#quests">Quests</a>
+          <h2>Finish & share</h2>
+          <a href="#preview">Preview & Blueprint</a
+          ><a href="#save">Save & import</a
+          ><a href="#export">Export & publish</a>
+          <h2>Help</h2>
+          <a href="#shortcuts">Keyboard shortcuts</a
+          ><a href="#help">Troubleshooting</a>
+        </nav>
+      </aside>
+      <article>
+        <div class="cover">
+          <div>
+            <div class="kicker">
+              <svg
+                aria-hidden="true"
+                class="ico"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+              >
+                <path
+                  d="M12 6C8 3 5 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-3-1-6-2-10 1v14"
+                /></svg
+              >WebCraft
+            </div>
+            <h1>User guide</h1>
+            <p>
+              Build your first page, add interactions and take your site online.
+            </p>
+            <div class="jumps">
+              <a href="#start">First build</a><a href="#blocks">30 blocks</a>
+            </div>
+          </div>
+          <img
+            src="./resources/guide-blocks.svg"
+            width="240"
+            height="210"
+            alt=""
+          />
+        </div>
+        <section id="start" aria-labelledby="start-title">
+          <span class="eyeline">Get started &nbsp;/&nbsp; Your first site</span>
+          <h2 id="start-title">Make a profile card</h2>
+          <p>
+            Start with the mountain scene in WebCraft’s starter project. You’ll
+            turn it into a personal homepage with a short introduction and a
+            link.
+          </p>
+          <div class="tip">
+            <strong>Already working on something?</strong> The editor opens your
+            last saved site. Use <a href="#save">Download project JSON</a> to
+            keep a copy, then practise on a new page in your project.
+          </div>
+          <p class="check-hint">
+            Select a step number as you finish it. This browser remembers your
+            progress.
+          </p>
+          <ol class="steps">
+            <li>
+              <strong
+                >Open the
+                <a href="./editor.html" target="_blank" rel="noopener"
+                  >editor in another tab</a
+                >.</strong
+              >
+              Click the project name in the top bar, type
+              <b>My portfolio</b> and press Enter. This changes the project
+              name. You’ll edit the visitor-facing text separately.
+            </li>
+            <li>
+              <strong>Add a card.</strong> In <b>Outline</b>, select the top
+              Page. Go to <b>Inventory → Layout</b> and click <b>Card</b>. On a
+              phone, open <b>Blocks</b> to find the inventory and outline.
+            </li>
+            <li>
+              <strong>Write your introduction.</strong> Select the Card and add
+              <b>Text → Heading</b>. Change its text to your name in the Tinker
+              panel. On a phone, tap <b>Edit</b>. Use the path under the
+              workbench to select the Card again, then add a
+              <b>Paragraph</b> and write one sentence about yourself.
+            </li>
+            <li>
+              <strong>Give visitors a next step.</strong> Select the Card, add a
+              <b>Link</b> from Text, change its label to “Contact me” and enter
+              an address like <code>mailto:hello@example.com</code> in Link URL.
+              Use your own address before publishing.
+            </li>
+            <li>
+              <strong>Try it out.</strong> Choose <b>Preview</b>, check the
+              phone width and return to editing. External links become active in
+              the exported site. Open the arrow beside the project name and
+              choose <b>Download project JSON</b>.
+            </li>
+          </ol>
+          <div class="example">
+            <div class="tree" aria-label="Example block arrangement">
+              <b>Page</b>
+              <div>
+                <b>Card</b>
+                <div>
+                  <span>Heading</span><span>Paragraph</span><span>Link</span>
+                </div>
+              </div>
+            </div>
+            <div class="result">
+              <strong>Alex Rivera</strong>
+              <p>I illustrate the plants and birds of my neighbourhood.</p>
+              <b>Contact me ↗</b>
+            </div>
+          </div>
+          <p>
+            Check that the last three blocks sit inside the Card. Moving the
+            Card should move the whole introduction. When you’re ready,
+            <a href="#pages">add a second page</a>.
+          </p>
+        </section>
+        <section id="workspace" aria-labelledby="workspace-title">
+          <span class="eyeline">Get started &nbsp;/&nbsp; Editor tour</span>
+          <h2 id="workspace-title">Find your way around</h2>
+          <p>
+            Open <b>WebCraft</b> at the top left to return home. To keep these
+            instructions open beside the editor, use
+            <b>Project menu → User guide</b>.
+          </p>
+          <dl class="terms">
+            <dt>Project menu</dt>
+            <dd>
+              The arrow next to the project name opens file actions, theme and
+              sound. Toggle day or night mode here. Sound starts muted.
+            </dd>
+            <dt>Inventory</dt>
+            <dd>
+              Open a category or search all categories. Click a tile to insert
+              it at your selection, or drag it to a highlighted gap. If a tile
+              is locked, check <a href="#quests">Free build</a>.
+            </dd>
+            <dt>Outline</dt>
+            <dd>
+              A nested list of blocks on this page. Fold groups with their
+              arrows, jump to a block or use the move controls. Selecting a
+              child elsewhere reveals its path.
+            </dd>
+            <dt>Workbench</dt>
+            <dd>
+              Blocks grow to fit their labels and the blocks inside them. Click
+              a block to select it. Double-click to jump to its first editable
+              field. Use the path below to select a parent. Zoom affects the
+              workspace only. Focus mode hides the side panels until you leave
+              it.
+            </dd>
+            <dt>World view</dt>
+            <dd>
+              The working page on the right. Hover over a block to find its
+              counterpart. Select text or images here or double-click text to
+              edit it directly.
+            </dd>
+            <dt>Tinker panel</dt>
+            <dd>
+              Edit content, colours, spacing, destinations and other settings
+              for the selection. Expand <b>Size, spacing &amp; position</b> for
+              more controls. <b>Learn about</b> explains the current block.
+            </dd>
+          </dl>
+        </section>
+        <section id="mobile" aria-labelledby="mobile-title">
+          <span class="eyeline"
+            >Get started &nbsp;/&nbsp; Phones & tablets</span
+          >
+          <h2 id="mobile-title">Build on a smaller screen</h2>
+          <p>
+            On phones the editor splits into four views. The project menu and
+            page picker still work across your whole project.
+          </p>
+          <dl class="terms">
+            <dt>Blocks</dt>
+            <dd>
+              Pick a category, search for a block and tap it to add it. Switch
+              to Outline for the page tree and the Move into control.
+            </dd>
+            <dt>Build</dt>
+            <dd>
+              Select a block, use the arrows to reorder it, or hold for about a
+              third of a second and drag. Aim for a gap to reorder, or move onto
+              the dots to set a block aside. Swipe immediately to scroll. The
+              three dots open duplicate, copy, paste and reuse actions. Tap Add
+              block in an empty group. Use the page name to switch pages and the
+              code icon for Blueprint.
+            </dd>
+            <dt>View</dt>
+            <dd>
+              Tap text or an image to edit it. Links still navigate. Select
+              links and buttons from Build or Outline when you want to edit
+              their settings.
+            </dd>
+            <dt>Edit</dt>
+            <dd>
+              The preview stays above the controls in portrait and beside them
+              in landscape when there’s room. Tap another item in the preview to
+              change the selection. Use Expand properties for more room, Show
+              live preview to restore the split and Done to return.
+            </dd>
+          </dl>
+          <p>
+            When the keyboard leaves very little space, the editor gives the
+            fields priority. On tablets, the panel control in the workbench
+            header switches between the block library and live preview.
+          </p>
+        </section>
+        <section id="blocks" aria-labelledby="blocks-title">
+          <span class="eyeline">Build &nbsp;/&nbsp; Block reference</span>
+          <h2 id="blocks-title">Meet the 30 blocks</h2>
+          <p>
+            The Inventory organises blocks into seven categories. Select a
+            container before adding content. Styles and events attach to other
+            blocks, so they won’t appear as separate items on the finished page.
+          </p>
+          <div class="jumps">
+            <a href="#category-layout">Layout</a
+            ><a href="#category-text">Text</a><a href="#category-media">Media</a
+            ><a href="#category-style">Style</a
+            ><a href="#category-events">Events</a
+            ><a href="#category-state">State</a
+            ><a href="#category-logic">Logic</a>
+          </div>
+          <h3 id="category-layout">Layout</h3>
+          <dl class="terms reference">
+            <dt id="block-page">Page</dt>
+            <dd>
+              The top container. Adding a Page creates a new page in the site.
+            </dd>
+            <dt id="block-section">Section</dt>
+            <dd>Group one topic, such as services or testimonials.</dd>
+            <dt id="block-row">Row</dt>
+            <dd>Arrange children side by side. Use Gap to separate them.</dd>
+            <dt id="block-column">Column</dt>
+            <dd>
+              Stack children vertically. Change Direction to switch between Row
+              and Column.
+            </dd>
+            <dt id="block-grid">Grid</dt>
+            <dd>
+              Organise children into equal columns. Choose the number of
+              columns.
+            </dd>
+            <dt id="block-card">Card</dt>
+            <dd>Keep related blocks together in a raised panel.</dd>
+            <dt id="block-spacer">Spacer</dt>
+            <dd>Create a blank gap with a fixed height.</dd>
+          </dl>
+          <h3 id="category-text">Text</h3>
+          <dl class="terms reference">
+            <dt id="block-text">Text</dt>
+            <dd>Display a short piece of text, such as a date or caption.</dd>
+            <dt id="block-heading">Heading</dt>
+            <dd>
+              Introduce a page or section. Choose level 1 for the main title and
+              level 2 or 3 for subsections.
+            </dd>
+            <dt id="block-paragraph">Paragraph</dt>
+            <dd>Add a longer description or a short story.</dd>
+            <dt id="block-link">Link</dt>
+            <dd>
+              Set the label and URL, or pick a page under Destination for an
+              internal link.
+            </dd>
+            <dt id="block-list">List</dt>
+            <dd>Enter one item per line to display a bullet list.</dd>
+            <dt id="block-button">Button</dt>
+            <dd>
+              Choose a page destination or attach When Clicked to run actions. A
+              label alone does not create an action.
+            </dd>
+          </dl>
+          <h3 id="category-media">Media</h3>
+          <dl class="terms reference">
+            <dt id="block-image">Image</dt>
+            <dd>
+              Enter a direct image URL or an image data URL. Write alternative
+              text for meaningful images. Leave it empty for decoration.
+            </dd>
+            <dt id="block-video">Video</dt>
+            <dd>
+              Paste a direct video file URL. A link to a streaming service’s
+              watch page will not play as a file.
+            </dd>
+            <dt id="block-icon">Icon</dt>
+            <dd>
+              Type a symbol or emoji. Use font size to scale it. Some emoji keep
+              their own colours.
+            </dd>
+            <dt id="block-embed-map">Embed Map</dt>
+            <dd>
+              Use the map provider’s embed URL and add a descriptive title. Test
+              interaction on the exported site.
+            </dd>
+          </dl>
+          <h3 id="category-style">Style</h3>
+          <dl class="terms reference">
+            <dt id="block-colour">Colour</dt>
+            <dd>
+              Set the background and text colours. A child with its own colour
+              keeps it.
+            </dd>
+            <dt id="block-font">Font</dt>
+            <dd>Choose a typeface, size and weight.</dd>
+            <dt id="block-size">Size</dt>
+            <dd>
+              Override width and height in pixels. Zero restores automatic
+              sizing.
+            </dd>
+            <dt id="block-spacing">Spacing</dt>
+            <dd>Use padding for inside space and margin for outside space.</dd>
+            <dt id="block-border">Border</dt>
+            <dd>Adjust the outline width, colour and corner radius.</dd>
+            <dt id="block-shadow">Shadow</dt>
+            <dd>
+              Control colour, blur and how far the shadow falls below the block.
+            </dd>
+            <dt id="block-hover">Hover</dt>
+            <dd>
+              Change colours while the pointer is over the block. Keep the
+              default state readable for touchscreens.
+            </dd>
+          </dl>
+          <h3 id="category-events">Events</h3>
+          <dl class="terms reference">
+            <dt id="block-when-clicked">When Clicked</dt>
+            <dd>
+              Attach to a Button, then put one or more Set Variable actions
+              inside. They run in order.
+            </dd>
+          </dl>
+          <h3 id="category-state">State</h3>
+          <dl class="terms reference">
+            <dt id="block-make-variable">Make Variable</dt>
+            <dd>
+              Add to the page root. Give the number a unique name on this page
+              and a starting value.
+            </dd>
+            <dt id="block-show-variable">Show Variable</dt>
+            <dd>Display the live number, optionally with a short prefix.</dd>
+            <dt id="block-set-variable">Set Variable</dt>
+            <dd>
+              Inside When Clicked, add to a number, replace it or toggle it
+              between zero and one.
+            </dd>
+          </dl>
+          <h3 id="category-logic">Logic</h3>
+          <dl class="terms reference">
+            <dt id="block-if">If</dt>
+            <dd>
+              Show nested content only while the selected comparison is true.
+            </dd>
+            <dt id="block-repeat">Repeat</dt>
+            <dd>
+              Create a copy of the enclosed blocks for each of the first 50
+              input lines. Use <code>{{item}}</code> in text to display the
+              current line.
+            </dd>
+          </dl>
+        </section>
+        <section id="design" aria-labelledby="design-title">
+          <span class="eyeline">Build &nbsp;/&nbsp; Layout & styling</span>
+          <h2 id="design-title">Arrange and style your page</h2>
+          <h3>Choose the structure first</h3>
+          <p>
+            Use a Column to stack a heading, paragraph and link. Put two Columns
+            in a Row for a side-by-side layout. For equal tracks, put Cards in a
+            Grid. A container’s direction, alignment, distribution and gap
+            control its children. Select the parent if changing a child doesn’t
+            affect the arrangement.
+          </p>
+          <h3>Adjust size and space</h3>
+          <p>
+            Open <b>Size, spacing &amp; position</b>. Sizes are in pixels. Zero
+            means automatic sizing, with media filling the available width when
+            its width is zero. Use the slider or type an exact number. Try
+            padding of 24 inside a Card and a gap of 12 between its children.
+          </p>
+          <p>
+            Keep the default static position for normal flow. Relative moves a
+            block while keeping its space. Absolute uses a positioned ancestor,
+            fixed stays relative to the viewport and sticky follows the scroll
+            until it reaches its offset. Choose a non-static position to reveal
+            offset controls.
+          </p>
+          <h3>Attach a style</h3>
+          <p>
+            Select a Card, open Style and choose <b>Colour</b>. Enter a
+            six-digit hex colour such as <code>#e1f7f0</code> for the background
+            and press Enter. Add a Border or Shadow to finish it. You can stack
+            style blocks. When two control the same setting, the later one wins.
+            Tinker lists which properties each attached style controls.
+          </p>
+          <div class="tip">
+            <strong>Check the narrow version.</strong> A fixed width or a wide
+            Row may extend past a phone screen. Try automatic widths, fewer
+            columns or a vertical arrangement. Use
+            <a href="#preview">Phone preview</a> before exporting.
+          </div>
+        </section>
+        <section id="reuse" aria-labelledby="reuse-title">
+          <span class="eyeline">Build &nbsp;/&nbsp; Move & reuse</span>
+          <h2 id="reuse-title">Move, copy and save blocks</h2>
+          <h3>Arrange the workbench</h3>
+          <p>
+            The notch and tab above and below a block icon show where blocks
+            snap together. The count on a container includes only the blocks
+            directly inside it. A Column with two Text blocks shows
+            <b>2 blocks</b>.
+          </p>
+          <p>
+            Drag a block or a whole group onto the dotted background to give it
+            its own space. The website keeps its order. The
+            <b>Snap back</b> button marks the original spot. Select it to return
+            that group, or choose <b>Tidy up</b> to bring the current page back
+            together.
+          </p>
+          <p>
+            Drag the Page header to move the whole stack. Each page remembers
+            its positions when you switch pages or reload this tab. Workbench
+            positions stay out of project downloads and exports.
+          </p>
+          <h3>Change the order on your site</h3>
+          <p>
+            Drag the bar to a gap for an exact position or onto a compatible
+            container to put it inside. Watch the drop hint. Release on a valid
+            target or press Escape to cancel. To move without dragging, select a
+            block in <b>Outline</b>. Use the arrows for nearby positions or
+            <b>Move into</b> to change its parent.
+          </p>
+          <ul>
+            <li>
+              A block cannot go inside itself or one of its children. You can
+              move the Page header around the workbench, but it remains the
+              outermost block.
+            </li>
+            <li>
+              Use the toolbar below the workbench to <b>Duplicate</b> a block
+              next to the original. Its children, styles and events come with
+              it.
+            </li>
+            <li>
+              <b>Copy</b> and <b>Paste</b> use WebCraft’s own clipboard. Select
+              a destination first. Paste tries the selected block and then its
+              parent if needed. For another page, switch pages between copying
+              and pasting.
+            </li>
+            <li>
+              The trash control or Delete removes the selected block and
+              everything inside it. Undo restores the group.
+            </li>
+          </ul>
+          <h3>Make a small design library</h3>
+          <p>
+            Select a block, choose the bookmark <b>Save reusable block</b> and
+            name it. Find it in <b>Inventory → Saved</b>. Inserted copies can
+            change independently. Removing an entry from Saved leaves existing
+            copies in place.
+          </p>
+          <p>
+            Saved blocks stay in this browser, separate from project exports. If
+            you reuse an interactive button on another page, create a matching
+            page variable there as well.
+          </p>
+        </section>
+        <section id="pages" aria-labelledby="pages-title">
+          <span class="eyeline">Build &nbsp;/&nbsp; Pages & navigation</span>
+          <h2 id="pages-title">Connect your pages</h2>
+          <ol class="steps">
+            <li>
+              <strong>Create a page.</strong> Open the current page name beside
+              Workbench, or go to Build on a phone. Choose <b>New page</b>,
+              enter <b>About</b> and choose <b>Create page</b>. Edit its starter
+              heading. A second page adds a navigation bar automatically.
+            </li>
+            <li>
+              <strong>Connect the pages.</strong> Use the same menu to return to
+              Home. Add a Link or Button, then choose <b>About</b> under
+              <b>Destination</b> in Tinker. Select the block in Outline to edit
+              it again without following the link.
+            </li>
+            <li>
+              <strong>Test both directions.</strong> Follow the link in World
+              view or Preview. Add a link back to Home. Once all pages have a
+              way in and out, you can disable <b>Show navigation on site</b> in
+              the page menu to use your own links.
+            </li>
+          </ol>
+          <h3>Manage the site</h3>
+          <p>
+            Switch, rename, duplicate or delete pages in the page menu. A
+            duplicate is an independent copy. Renaming changes the label and
+            keeps the address. Choose <b>Set as home page</b> to pick the page
+            visitors see first. Deleting a page redirects its internal links to
+            the home page. Undo restores the page and links. The last page
+            cannot be deleted.
+          </p>
+          <p>
+            The editor remembers the page you were editing. The exported site
+            starts on the home page and uses addresses such as
+            <code>#/about</code>. Each page has its own blocks and variables.
+          </p>
+        </section>
+        <section id="logic" aria-labelledby="logic-title">
+          <span class="eyeline">Build &nbsp;/&nbsp; Counters & logic</span>
+          <h2 id="logic-title">Make a working Like button</h2>
+          <p>
+            This example displays a number and increases it by one each time
+            someone presses Like. Use one page and the same variable name
+            throughout.
+          </p>
+          <ol class="steps">
+            <li>
+              Select the Page and add <b>State → Make Variable</b>. Set its name
+              to <code>likes</code> and the initial value to <code>0</code>.
+            </li>
+            <li>
+              Add <b>Show Variable</b> from State. Select <code>likes</code> and
+              choose a prefix such as “Likes ”.
+            </li>
+            <li>
+              Add <b>Text → Button</b>. Change <b>Button label</b> to
+              <b>Like</b>. Leave its page destination unset.
+            </li>
+            <li>
+              Select the Button and add <b>Events → When Clicked</b>. Select
+              that event, then add <b>State → Set Variable</b>. Choose
+              <code>likes</code>, the <b>Add</b> operation and
+              <b>Amount to add</b> of 1.
+            </li>
+            <li>
+              Click Like twice in World view. You should see <b>Likes 2</b>. If
+              the value jumps by two, check for duplicate actions inside When
+              Clicked.
+            </li>
+          </ol>
+          <h3>Show a thank-you message</h3>
+          <p>
+            On the same page, add <b>Logic → If</b> and choose
+            <code>likes</code>, <b>Greater than</b> and <code>0</code>. Add a
+            Text block inside If and type “Thanks for the support!” Try the
+            button again. The message appears after the first click.
+          </p>
+          <h3>Build a repeating list</h3>
+          <p>
+            Add <b>Repeat</b>, then enter <b>Sketch</b>, <b>Build</b> and
+            <b>Share</b> on separate lines. Put Text inside Repeat and set its
+            content to <code>Step · {{item}}</code>. The result has three rows.
+            Use Tinker to edit the template. Repeat blocks can’t be nested, and
+            all copies use the same page variables.
+          </p>
+          <div class="tip">
+            <strong>How state works.</strong> Set replaces a number. Toggle
+            changes zero to one and any other number to zero. Renaming a
+            variable declaration updates references on its page. An undeclared
+            number starts at zero. Preview values reset after block edits or
+            when you leave the page. A Like counter tracks this visit and does
+            not collect votes across visitors.
+          </div>
+        </section>
+        <section id="quests" aria-labelledby="quests-title">
+          <span class="eyeline">Build &nbsp;/&nbsp; Quests</span>
+          <h2 id="quests-title">Learn with four quests</h2>
+          <p>
+            Open <b>Quests</b> in the editor and choose a task. Follow the
+            suggested block or field. WebCraft checks the page as you edit and
+            awards stars when you complete a goal.
+          </p>
+          <ul>
+            <li>
+              <b>Profile card</b> asks for a Card containing a personalised
+              Heading and a Paragraph.
+            </li>
+            <li><b>Style your card</b> adds a Colour block to that Card.</li>
+            <li><b>Add an image</b> places an Image inside the same Card.</li>
+            <li>
+              <b>Like counter</b> uses a number, a display and a Button that
+              adds one. Follow the <a href="#logic">counter walkthrough</a>.
+            </li>
+          </ul>
+          <p>
+            <b>Free build</b> starts on so all categories are available. Turn it
+            off in Quests to unlock categories as you progress. Turn it back on
+            to use any block. Your stars and preferences stay in this browser.
+          </p>
+        </section>
+        <section id="preview" aria-labelledby="preview-title">
+          <span class="eyeline"
+            >Finish & share &nbsp;/&nbsp; Preview & Blueprint</span
+          >
+          <h2 id="preview-title">Check layouts and read the code</h2>
+          <h3>Try the page as a visitor</h3>
+          <p>
+            In World view, double-click Text, Heading or Paragraph to edit it in
+            place. Press Enter or click away to accept, Shift + Enter for a new
+            line or Escape to cancel. Repeated content uses the Tinker panel.
+          </p>
+          <p>
+            Choose <b>Preview</b> to expand the site and try buttons and
+            internal page links without selecting blocks. Use Close preview or
+            Escape to return. External links and maps stay inactive in the
+            editor. Verify them in the exported app.
+          </p>
+          <ul>
+            <li><b>Fit</b> uses the available preview space.</li>
+            <li>
+              <b>Desktop</b> uses 1280 px, <b>Tablet</b> uses 768 px and
+              <b>Phone</b> uses 375 px.
+            </li>
+            <li>
+              Wide previews scale down to fit. All widths use the same block
+              settings. Changes apply across screen sizes.
+            </li>
+          </ul>
+          <h3>Read the generated code</h3>
+          <p>
+            Select a block and open <b>Blueprint</b> above the workbench. On a
+            phone, tap the code icon in Build. Switch between
+            <code>App.jsx</code> and <code>styles.css</code>. Find the selected
+            block’s highlighted line. A modifier shares its host’s line.
+            <b>Copy code</b> copies the current file.
+          </p>
+          <p>
+            Blueprint is a read-only view of your site. Change blocks to update
+            the generated code, or <a href="#export">export the source</a> to
+            edit it in your own tools.
+          </p>
+        </section>
+        <section id="save" aria-labelledby="save-title">
+          <span class="eyeline"
+            >Finish & share &nbsp;/&nbsp; Save & import</span
+          >
+          <h2 id="save-title">Save, back up and restore</h2>
+          <div class="tip">
+            <strong>One browser, one current site.</strong> Autosave uses local
+            browser storage. A different browser, device, website address or
+            private session can have a different save. Clearing site data can
+            erase your project. Keep a downloaded backup.
+          </div>
+          <h3>Back up or switch projects</h3>
+          <ol class="steps">
+            <li>
+              Open the arrow by the project name. Choose
+              <b>Download project JSON</b> or use Ctrl + S (Cmd + S on Mac). The
+              <code>.webcraft.json</code> file keeps all pages, blocks and
+              links. Going home from the editor also offers to download this
+              file.
+            </li>
+            <li>
+              Choose <b>Import project</b> on the home page (shown as
+              <b>Import</b> on phones) or in the editor’s project menu. Select
+              your JSON file or a WebCraft ZIP. You can import the entire ZIP
+              without extracting it. WebCraft reads only the
+              <code>webcraft.json</code> inside.
+            </li>
+            <li>
+              Check the compatibility message, project name, pages and block
+              count. Choose <b>Download current project</b> to keep a backup,
+              then <b>Open project</b> to replace the current site. You can undo
+              an import until you reload. Cancel or an invalid file leaves your
+              site unchanged.
+            </li>
+          </ol>
+          <p>
+            Imports accept WebCraft versions 1 and 2. Keep files under 16 MB. A
+            site supports up to 3,000 blocks across all pages and up to 100
+            nested levels below a page root. If large images make a file too
+            big, use smaller assets or hosted URLs.
+          </p>
+          <h3>If autosave stops</h3>
+          <p>
+            Choose <b>Unsaved</b> or open the project menu. Download the current
+            draft before resolving a conflict. If another tab saved newer work,
+            <b>Open saved version</b> loads that copy.
+            <b>Save this version</b> asks before replacing it with this tab’s
+            entire site.
+          </p>
+          <p>
+            If a previous save cannot be read, use
+            <b>Download original save</b> to keep the raw data for recovery.
+            WebCraft protects that copy while you work. If storage is blocked or
+            full, download your draft before closing the tab.
+          </p>
+        </section>
+        <section id="export" aria-labelledby="export-title">
+          <span class="eyeline"
+            >Finish & share &nbsp;/&nbsp; Export & publish</span
+          >
+          <h2 id="export-title">Take your site online</h2>
+          <p>
+            <b>Export ZIP</b> downloads a complete Vite and React project,
+            including an editable WebCraft snapshot. It captures the site as it
+            was when you started the export. Export again to include later
+            edits.
+          </p>
+          <h3>Run the exported app</h3>
+          <ol class="steps">
+            <li>
+              Choose <b>Export ZIP</b> in the top bar and extract the archive.
+              On a phone, transfer the ZIP to a computer for these steps.
+            </li>
+            <li>
+              Install Node.js 22.12 or newer with npm. Open a terminal in the
+              extracted folder containing <code>package.json</code>. Run each
+              command on its own line.
+            </li>
+          </ol>
+          <pre><code>npm install
+npm run dev</code></pre>
+          <p>
+            Open the local address printed in the terminal. Try each page, the
+            back button, internal and external links, any maps and videos, and
+            your interactive blocks. Press Ctrl + C in the terminal when you’re
+            finished.
+          </p>
+          <h3>Publish the finished site</h3>
+          <pre><code>npm run build</code></pre>
+          <p>
+            Upload the contents of the generated <code>dist</code> folder to
+            your static host. Make sure <code>index.html</code> is at the site’s
+            entry point. Open the published URL and reload a page such as
+            <code>#/about</code> to check navigation. External images and videos
+            still need accessible URLs.
+          </p>
+          <p>
+            For hand edits, start with <code>src/App.jsx</code> and
+            <code>src/styles.css</code>. Keep a separate copy of your changes.
+            WebCraft imports the saved block data from
+            <code>webcraft.json</code>. It cannot turn later source edits back
+            into blocks.
+          </p>
+          <h3>Use WebCraft offline</h3>
+          <p>
+            Download and extract the
+            <a href="https://github.com/arafay235/WebCraft"
+              >WebCraft repository</a
+            >. Inside the WebCraft folder, open <code>offline.html</code> and
+            keep the adjacent resources and source folders in place. Back up
+            your online project and import the JSON locally. External media
+            still needs a connection.
+          </p>
+        </section>
+        <section id="shortcuts" aria-labelledby="shortcuts-title">
+          <span class="eyeline">Help &nbsp;/&nbsp; Keyboard shortcuts</span>
+          <h2 id="shortcuts-title">Work with the keyboard</h2>
+          <p>
+            Use Command in place of Ctrl on macOS. Click the editor outside a
+            text field first. Inside a text field, normal text-editing shortcuts
+            apply.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Keys</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><kbd>Ctrl + K</kbd></td>
+                <td>Search the Inventory.</td>
+              </tr>
+              <tr>
+                <td><kbd>Enter</kbd></td>
+                <td>Select a focused block or add a focused inventory tile.</td>
+              </tr>
+              <tr>
+                <td><kbd>Space</kbd></td>
+                <td>
+                  Pick up a focused draggable block. Use arrow keys to move,
+                  Space or Enter to drop and Escape to cancel.
+                </td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl + D</kbd></td>
+                <td>Duplicate the selected block.</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl + C</kbd> or <kbd>Ctrl + V</kbd></td>
+                <td>Copy and paste a block, including its children.</td>
+              </tr>
+              <tr>
+                <td><kbd>Delete</kbd></td>
+                <td>Remove the selected block and its contents.</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl + Z</kbd></td>
+                <td>Undo the last project change.</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl + Y</kbd> or <kbd>Ctrl + Shift + Z</kbd></td>
+                <td>Redo the last undone change.</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl + S</kbd></td>
+                <td>Download a JSON backup of the current project.</td>
+              </tr>
+              <tr>
+                <td><kbd>Escape</kbd></td>
+                <td>
+                  Cancel a drag or inline edit, or close a menu, expanded
+                  preview, Blueprint, Focus mode or Quests.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="help" aria-labelledby="help-title">
+          <span class="eyeline">Help &nbsp;/&nbsp; Troubleshooting</span>
+          <h2 id="help-title">Get back on track</h2>
+          <dl class="issues">
+            <dt>My project is missing.</dt>
+            <dd>
+              Check that you’re using the same browser, profile, device and site
+              address. Check for an open tab with your work. If you have a
+              backup, <a href="#save">import the JSON or ZIP</a>.
+            </dd>
+            <dt>I can’t drop a block here.</dt>
+            <dd>
+              Check the drop hint. Add content inside a container. Place Make
+              Variable at the page root, When Clicked on a Button and Set
+              Variable inside that event. Check the nesting and block limits.
+            </dd>
+            <dt>A style has no effect.</dt>
+            <dd>
+              Check the selected host in Outline. A later modifier may override
+              your property. Review the attached styles in Tinker, and check
+              whether the child has its own colour.
+            </dd>
+            <dt>I can’t find a page destination.</dt>
+            <dd>
+              Add a second page first, then select a Button or Link in the
+              workbench. To restore the automatic menu, enable Show navigation
+              on site.
+            </dd>
+            <dt>The preview looks different on my phone.</dt>
+            <dd>
+              Switch to Phone width and look for fixed sizes, wide Rows or too
+              many Grid columns. A large device preview can scale down inside
+              the editor.
+            </dd>
+            <dt>A video or image won’t load.</dt>
+            <dd>
+              Check the direct media URL in a separate tab. Use an accessible
+              HTTPS file. Maps need the embed URL from the provider. External
+              resources may be unavailable offline.
+            </dd>
+            <dt>Blueprint couldn’t load.</dt>
+            <dd>
+              Keep editing, download a JSON backup, reconnect and reload. Reopen
+              Blueprint after the editor has started.
+            </dd>
+            <dt>My imported ZIP was rejected.</dt>
+            <dd>
+              Use a ZIP exported by WebCraft containing exactly one
+              webcraft.json. A built dist folder or an arbitrary React project
+              does not contain the editable block tree. Check the
+              <a href="#save">file and project limits</a>.
+            </dd>
+          </dl>
+          <div class="final-links">
+            <a class="btn primary" href="./editor.html"
+              >Open editor
+              <svg
+                aria-hidden="true"
+                class="ico"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+              >
+                <path d="M4 12h16m-7-7 7 7-7 7" /></svg></a
+            ><a class="link" href="#main">Back to top ↑</a>
+          </div>
+        </section>
+      </article>
+    </main>
+    <footer>
+      <div class="wrap bottom">
+        <a class="wordmark" aria-label="WebCraft home" href="./index.html"
+          ><img
+            alt=""
+            width="44"
+            height="44"
+            src="./resources/brand-mark-header.webp" /><img
+            alt="WebCraft"
+            width="148"
+            height="40"
+            src="./resources/brand-name-header.webp" /></a
+        ><span>Made by Abdul Rafay</span>
+        <nav aria-label="Footer">
+          <a href="./editor.html">Editor</a><a href="./guide.html">User guide</a
+          ><a href="https://github.com/arafay235/WebCraft"
+            >GitHub
+            <svg
+              aria-hidden="true"
+              class="ico"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+            >
+              <path d="M5 19 19 5M6 5h13v13" /></svg
+          ></a>
+        </nav>
+      </div>
+    </footer>
+    <script type="module">
+      if (location.protocol === "file:") {
+        for (const a of document.querySelectorAll('a[href="./editor.html"]'))
+          a.href = "./offline.html";
+        const local = document.createElement("script");
+        local.src = "./resources/site-offline.js";
+        document.head.append(local);
+      } else {
+        import("./src/site/guide.js");
+      }
+    </script>
+  </body>
+</html>

@@ -156,7 +156,7 @@ export async function archive(project) {
   zip.file("src/styles.css", styles);
   zip.file(
     "README.md",
-    "# My site\n\nRun `npm install` and `npm run dev` with Node 22+. Run `npm run build` for deployment. Import webcraft.json into WebCraft to edit the original blocks. Multi-page sites use hash links such as #/about. No server routing configuration is required.",
+    "# My site\n\nRun `npm install` and `npm run dev` with Node 22+. Run `npm run build` for deployment. To edit the original blocks, choose Import project in WebCraft and select the entire ZIP or webcraft.json. Edits to the generated React and CSS files do not change the saved blocks. Multi-page sites use hash links such as #/about. No server routing configuration is required.",
   );
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
 }

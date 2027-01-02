@@ -23,7 +23,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { blockDrag } from "./drag.js";
+import { blockDrag, workspace, readPositions } from "./drag.js";
 import { phone, watchPhoneViewport } from "./phone.js";
 import {
   blockKind,
@@ -37,7 +37,9 @@ import {
   isColor,
 } from "./fields.js";
 import { buildSite } from "../codegen/jobs.js";
-import { download, readFile, snapshot } from "../codegen/files.js";
+import { ProjectDialog } from "./ProjectDialog.js";
+import { MAX_PROJECT_BYTES } from "../codegen/snapshot.js";
+import { download, snapshot } from "../codegen/files.js";
 import { blocks } from "../blocks/blocks.js";
 import { reason, key, controller, movedBlock } from "./model.js";
 import { paths } from "./icons.js";
@@ -123,14 +125,19 @@ export function setup(createStore, produce) {
   }
   const session = projectStorage(storage);
   const project = session.project;
+  const importing = location.hash === "#import";
+  if (importing)
+    history.replaceState(history.state, "", location.href.split("#")[0]);
   const store = createStore(() => ({
     project,
+    fileDialog: importing ? "import" : null,
     selected: belongs(project, "title") ? "title" : project.root,
     undo: false,
     redo: false,
     saved: !session.issue,
     saveIssue: session.issue,
     zoom: 100,
+    positions: readPositions(project),
     device: 0,
     side: "inventory",
     pane: "canvas",
@@ -147,7 +154,12 @@ export function setup(createStore, produce) {
   document.documentElement.dataset.theme = store.getState().day
     ? "day"
     : "night";
-  const dispatch = controller(store, produce, session);
+  const apply = controller(store, produce, session);
+  function dispatch(action) {
+    if (action.type === "import" && store.getState().positions.size)
+      store.setState({ positions: new Map() });
+    apply(action);
+  }
   const ui = (patch) => {
     const { pane } = store.getState();
     if (patch.pane === "edit" && pane !== "edit")
@@ -340,7 +352,11 @@ export function setup(createStore, produce) {
           if (offset < 0 || offset + picked.offsetHeight > list.clientHeight)
             list.scrollTop += offset - list.clientHeight / 2;
         }
-        if (state.compact && state.pane !== "canvas") return;
+        if (
+          (state.compact && state.pane !== "canvas") ||
+          state.positions !== prev.positions
+        )
+          return;
         const bar = document.getElementById(
           "slot-" + state.selected,
         )?.firstElementChild;
@@ -436,6 +452,11 @@ export function setup(createStore, produce) {
   });
   window.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || document.querySelector(".ghost")) return;
+    if (store.getState().fileDialog) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s")
+        e.preventDefault();
+      return;
+    }
     if (e.key === "Escape" && document.querySelector(".menu[open]")) {
       document.querySelector(".menu[open] summary").focus();
       closeMenus();
@@ -491,20 +512,66 @@ export function setup(createStore, produce) {
     if (e.key === "Delete" && !e.repeat && !e.defaultPrevented)
       dispatch({ type: "delete", id: store.getState().selected });
   });
-  function target(source, zone, commit = false) {
+  const layout = workspace(store);
+  function target(source, zone, commit = false, point) {
     document
       .querySelectorAll(".valid,.invalid")
       .forEach((el) => el.classList.remove("valid", "invalid"));
     const hint = document.getElementById("hint");
     if (hint) hint.textContent = "";
     if (!source || !zone) return;
-    const { project } = store.getState();
-    const [parent, i] = zone.split(":");
+    const { project, selected, positions } = store.getState();
     const kind = source.startsWith("+") ? source.slice(1) : undefined;
     const id = kind ? undefined : source;
-    const error = reason(project, id, parent, kind);
+    if (id && !belongs(project, id)) return;
+    if (zone === "@free") {
+      // Inventory drops use the same attachment rules as a normal drop.
+      const parent =
+        kind && reason(project, undefined, project.root, kind)
+          ? selected
+          : project.root;
+      const error = kind && reason(project, undefined, parent, kind);
+      if (!commit) {
+        if (hint)
+          hint.textContent =
+            error ||
+            (kind
+              ? "Release to add to " + blockName(project.nodes[parent])
+              : id === project.root
+                ? "Release to position the page"
+                : "Release to move on the workbench only");
+      } else if (!error) {
+        if (kind) dispatch({ type: "add", kind, parent });
+        const next = store.getState();
+        if (!kind || next.project !== project)
+          layout.place(id || next.selected, point);
+      }
+      return;
+    }
+    if (zone === "@home") {
+      if (commit) layout.putBack(id);
+      else if (hint) hint.textContent = "Release to snap back";
+      return;
+    }
+    let [parent, i] = zone.split(":");
+    let error = reason(project, id, parent, kind);
+    // The middle of a leaf is a useful reorder target, even if the leaf
+    // cannot itself own the dragged kind.
+    if (
+      i === undefined &&
+      error &&
+      parent !== id &&
+      project.nodes[parent]?.parent &&
+      point?.edge
+    ) {
+      const slot = point.edge;
+      [parent, i] = slot.split(":");
+      error = reason(project, id, parent, kind);
+      zone = slot;
+    }
     if (commit) {
-      if (!error)
+      if (!error) {
+        if (positions.has(id)) layout.place(id, null);
         dispatch({
           type: kind ? "add" : "move",
           parent,
@@ -512,12 +579,18 @@ export function setup(createStore, produce) {
           kind,
           index: i === undefined ? undefined : Number(i),
         });
+      }
       return;
     }
     document
       .getElementById("slot-" + zone)
       ?.classList.add(error ? "invalid" : "valid");
-    if (hint) hint.textContent = error || "Release to attach block";
+    if (hint)
+      hint.textContent =
+        error ||
+        (i === undefined
+          ? "Release to attach to " + blockName(project.nodes[parent])
+          : "Release to snap into place");
   }
   // Event handlers in cached block rows must always see the current selection and folds.
   const select = (id) => dispatch({ type: "select", value: id });
@@ -531,6 +604,7 @@ export function setup(createStore, produce) {
   }
   return {
     bindDrag: blockDrag(target),
+    layout,
     blockRows: new WeakMap(),
     toggleFold,
     select,
@@ -542,6 +616,22 @@ export function setup(createStore, produce) {
     command,
     openLatest,
     saveHere,
+    goHome() {
+      // The user already decided what to do with any unsaved edits.
+      ui({ fileDialog: null });
+      if (!store.getState().saved) {
+        window.removeEventListener("beforeunload", warnUnsaved);
+        window.addEventListener(
+          "pageshow",
+          () => {
+            if (!store.getState().saved)
+              window.addEventListener("beforeunload", warnUnsaved);
+          },
+          { once: true },
+        );
+      }
+      window.location.assign("./index.html");
+    },
     downloadOriginal() {
       try {
         const raw = session.original();
@@ -583,19 +673,37 @@ function makeBranch(
   parts,
   active,
   containsSelection,
+  floating,
 ) {
   // The first pass only measures a branch. Create buttons, icons and drop
   // zones when the window containing it actually comes into view.
   const size = measureBranch(children, row);
 
-  let element;
+  let element, anchor;
   const branch = {
+    floating,
     active,
     children,
     parts,
-    size,
+    size: floating ? measureBranch([], false) : size,
     containsSelection,
     get element() {
+      if (!floating) return this.full;
+      return (anchor ??= createElement(
+        "button",
+        {
+          key: item.id,
+          className: "returnBlock " + blocks[item.type].category,
+          "data-return": item.id,
+          title: "Snap " + blockName(item) + " back here",
+          onClick: () => app.layout.putBack(item.id),
+        },
+        icon("undo", 15),
+        createElement("strong", null, blockName(item)),
+        createElement("span", null, "Snap back"),
+      ));
+    },
+    get full() {
       return (element ??= renderBlock(
         app,
         Drag,
@@ -625,10 +733,11 @@ function renderBlock(
   const h = createElement;
   const id = item.id,
     b = blocks[item.type];
+  const count = item.children.length;
   const head = parts.title
     ? []
     : [
-        !item.parent ? null : icon("grip", 16),
+        icon("grip", 16),
         box(
           "glyph",
           icon(paths[blockKind(item)] ? blockKind(item) : b.icon, 17),
@@ -644,16 +753,26 @@ function renderBlock(
               "small",
               {
                 title:
-                  item.children.length === 1
-                    ? "1 attached block"
-                    : item.children.length + " attached blocks",
+                  count === 1
+                    ? "1 block directly inside"
+                    : count + " blocks directly inside",
               },
-              item.children.length,
+              count === 1 ? "1 block" : count + " blocks",
             )
           : null,
       ];
   parts.title ??= !item.parent
-    ? h("button", { className: "bar", onClick: select.bind(null, id) }, ...head)
+    ? h(
+        "button",
+        {
+          className: "bar",
+          "data-source": id,
+          "data-page": "",
+          title: "Drag to position this page on the workbench",
+          onClick: select.bind(null, id),
+        },
+        ...head,
+      )
     : h(
         Drag,
         { source: id, cls: "bar", onClick: select.bind(null, id) },
@@ -958,6 +1077,7 @@ export function view(h, Drag, Drop, app) {
     saved,
     saveIssue,
     zoom,
+    positions,
     device,
     side,
     pane,
@@ -974,6 +1094,7 @@ export function view(h, Drag, Drop, app) {
     query = "",
     code,
     busy,
+    fileDialog,
     day,
     muted,
     free,
@@ -1039,7 +1160,9 @@ export function view(h, Drag, Drop, app) {
   const moving =
     app.renderedRoot === root && movedBlock(app.renderedNodes, nodes);
   const reuse =
-    app.renderedRoot === root && (app.renderedNodes === nodes || moving);
+    app.renderedRoot === root &&
+    app.renderedPositions === positions &&
+    (app.renderedNodes === nodes || moving);
   const changedPath = new Set(selectedPath);
   if (moving) {
     for (const map of [app.renderedNodes, nodes]) {
@@ -1057,8 +1180,14 @@ export function view(h, Drag, Drop, app) {
       prev = app.blockRows.get(item);
     if (reuse && prev && !prev.containsSelection && !changedPath.has(item))
       return prev;
+    const floating = id !== root && positions.get(id)?.root === root;
     const children = item.children.map(block);
-    if (prev && prev.active === active && sameChildren(children, prev.children))
+    if (
+      prev &&
+      prev.floating === floating &&
+      prev.active === active &&
+      sameChildren(children, prev.children)
+    )
       return prev;
     const b = blocks[item.type],
       row =
@@ -1073,6 +1202,7 @@ export function view(h, Drag, Drop, app) {
       prev?.parts || { gaps: [] },
       active,
       selectedPath.has(item),
+      floating,
     );
     app.blockRows.set(item, branch);
     return branch;
@@ -1296,21 +1426,33 @@ export function view(h, Drag, Drop, app) {
     );
   else fields.push(...common.map(prop));
 
-  async function transfer(fn) {
+  const filename =
+    (project.name.replace(/[^a-z0-9_-]+/gi, "-") || "site") + ".webcraft";
+  function saveProject() {
+    const size = download(filename + ".json", snapshot(project));
+    if (size > MAX_PROJECT_BYTES) {
+      alert(
+        "Your copy exceeds WebCraft’s 16 MB import limit. Reduce the project size and download it again before leaving.",
+      );
+      return false;
+    }
+    return true;
+  }
+  const askHome = () => ui({ fileDialog: "leave" });
+  async function exportSite() {
     ui({ busy: true });
     try {
-      await fn();
+      const size = download(filename + ".zip", await buildSite(project, "zip"));
+      if (size > MAX_PROJECT_BYTES)
+        alert(
+          "This ZIP exceeds the 16 MB import limit. Extract webcraft.json and import that file separately if it fits.",
+        );
     } catch (e) {
-      alert(
-        e.name === "ZodError"
-          ? "Invalid project. Check block types and property values."
-          : e.message,
-      );
+      alert(e.message);
     } finally {
       ui({ busy: false });
     }
   }
-  const filename = project.name.replace(/[^a-z0-9_-]+/gi, "-") || "site";
   const categoryIcons = {
     Layout: "grid",
     Text: "text",
@@ -1355,16 +1497,18 @@ export function view(h, Drag, Drop, app) {
     menuAction("edit", "Rename project", () => {
       requestAnimationFrame(() => document.querySelector("#name")?.select());
     }),
-    menuAction("export", "Download project JSON", () =>
-      download(filename + ".webcraft.json", snapshot(project)),
-    ),
+    menuAction("export", "Download project JSON", saveProject),
     menuAction(
       "import",
       "Import project",
-      () => document.getElementById("file").click(),
+      () => ui({ fileDialog: "import" }),
       busy,
     ),
     h("hr", {}),
+    menuAction("home", "Back to home", askHome),
+    menuAction("book", "User guide", () =>
+      window.open("./guide.html", "_blank", "noopener"),
+    ),
     menuAction(day ? "moon" : "sun", day ? "Night theme" : "Day theme", () =>
       ui({ day: !day }),
     ),
@@ -1530,7 +1674,26 @@ export function view(h, Drag, Drop, app) {
       )
     : box("actions", ...blockActions);
 
-  const tree = block(root).element;
+  const rootBranch = block(root);
+  app.renderedPositions = positions;
+  const loose = [];
+  function assembly(id, position, branch) {
+    return h(
+      "div",
+      {
+        key: id,
+        className: id === root ? "assembly pageStack" : "assembly loose",
+        style: position ? { left: position.x, top: position.y } : undefined,
+      },
+      branch.full,
+    );
+  }
+  for (const [id, position] of positions) {
+    if (position.root !== root || id === root || !nodes[id]) continue;
+    const branch = app.blockRows.get(nodes[id]);
+    if (branch?.floating) loose.push(assembly(id, position, branch));
+  }
+  const tree = assembly(root, positions.get(root), rootBranch);
   app.renderedNodes = nodes;
   app.renderedRoot = root;
 
@@ -1556,8 +1719,26 @@ export function view(h, Drag, Drop, app) {
     h(
       "header",
       { inert: full ? "" : undefined },
-      box(
-        "brand",
+      h(
+        "a",
+        {
+          className: "brand",
+          href: "./index.html",
+          onClick: (event) => {
+            if (
+              event.ctrlKey ||
+              event.metaKey ||
+              event.shiftKey ||
+              event.altKey
+            )
+              return;
+            event.preventDefault();
+            askHome();
+          },
+          "aria-label": "Back to home",
+          title: "Back to WebCraft home",
+        },
+        icon("left", 17),
         h("img", {
           src: document.getElementById(compact ? "small-mark" : "brand-mark")
             .href,
@@ -1581,22 +1762,6 @@ export function view(h, Drag, Drop, app) {
         }),
         optionsMenu("Project menu", "down", ...fileActions),
       ),
-      h("input", {
-        id: "file",
-        type: "file",
-        hidden: true,
-        accept: ".json,.zip",
-        onChange: (e) => {
-          const file = e.target.files[0];
-          e.target.value = "";
-          if (file)
-            transfer(async () => {
-              dispatch({ type: "import", project: await readFile(file) });
-              ui({ pane: "canvas" });
-              app.notice("Project opened");
-            });
-        },
-      }),
       box(
         "history",
         button("undo", "Undo", () => dispatch({ type: "undo" }), !undo),
@@ -1640,10 +1805,7 @@ export function view(h, Drag, Drop, app) {
         button(
           "export",
           "Export ZIP",
-          () =>
-            transfer(async () =>
-              download(filename + ".zip", await buildSite(project, "zip")),
-            ),
+          exportSite,
           busy,
           "primary",
           h("span", {}, busy ? "Working…" : "Export ZIP"),
@@ -1821,8 +1983,23 @@ export function view(h, Drag, Drop, app) {
             ref: app.bindDrag,
             onDoubleClick: inspectBlock,
           },
-          h("div", { className: "stack", style: { zoom: zoom / 100 } }, tree),
+          h(
+            "div",
+            { className: "stack", style: { zoom: zoom / 100 } },
+            tree,
+            ...loose,
+          ),
         ),
+        loose.length || positions.has(root)
+          ? button(
+              "fit",
+              "Tidy workbench",
+              app.layout.tidy,
+              false,
+              "tidy",
+              h("span", null, "Tidy up"),
+            )
+          : null,
         h("div", { id: "hint", role: "status" }),
         box(
           "benchFooter",
@@ -2034,5 +2211,20 @@ export function view(h, Drag, Drop, app) {
       ),
     ),
     message ? h("div", { role: "status", className: "toast" }, message) : null,
+    fileDialog &&
+      h(ProjectDialog, {
+        mode: fileDialog,
+        name: project.name,
+        saved,
+        icon,
+        onCancel: () => ui({ fileDialog: null }),
+        onSave: saveProject,
+        onHome: app.goHome,
+        onOpen: (incoming) => {
+          dispatch({ type: "import", project: incoming });
+          ui({ pane: "canvas", fileDialog: null });
+          app.notice("Project opened");
+        },
+      }),
   );
 }

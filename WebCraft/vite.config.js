@@ -16,5 +16,11 @@ export default {
   ],
   base: "./",
   worker: { format: "es" },
-  build: { target: "es2022", minify: "esbuild" },
+  build: {
+    rollupOptions: {
+      input: { home: "index.html", editor: "editor.html", guide: "guide.html" },
+    },
+    target: "es2022",
+    minify: "esbuild",
+  },
 };

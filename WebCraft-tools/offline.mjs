@@ -29,9 +29,21 @@ const js = result.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 fs.writeFileSync(
   "offline.html",
   fs
-    .readFileSync("index.html", "utf8")
+    .readFileSync("editor.html", "utf8")
     .replace(
       '<script type="module" src="./src/main.ts"></script>',
       () => "<script>" + js + "</script>",
     ),
 );
+
+// Browsers block external ES modules on file URLs. Keep the two public
+// pages functional alongside the bundled editor when opened from disk.
+const site = await build({
+  ...common,
+  stdin: {
+    resolveDir: process.cwd(),
+    contents:
+      'if(document.body.classList.contains("manual")) import("./src/site/guide.js"); else import("./src/site/home.js");',
+  },
+});
+fs.writeFileSync("resources/site-offline.js", site.outputFiles[0].text);

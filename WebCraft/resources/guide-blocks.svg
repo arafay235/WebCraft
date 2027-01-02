@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 210" stroke="#12263b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <path id="tile" d="M10 0h25l7 7h20l7-7h64q10 0 10 10v29q0 10-10 10H69l-7 7H42l-7-7H10Q0 49 0 39V10Q0 0 10 0Z"/>
+  </defs>
+  <g transform="translate(36 22) rotate(-6 75 85)">
+    <use href="#tile" y="111" fill="#13ab96"/>
+    <use href="#tile" y="105" fill="#6bdfc1"/>
+    <use href="#tile" y="56" fill="#c2a6ff"/>
+    <path d="M18 71h25v20H18zM18 87l8-8 7 7 4-4 6 6M36 76h1" fill="none"/>
+    <path d="M59 81h58M59 130h58" stroke-width="6" opacity=".5"/>
+    <rect x="17" y="122" width="29" height="15" rx="4" fill="none"/>
+    <g transform="translate(21 -2) rotate(8 75 20)">
+      <use href="#tile" y="1" fill="#e98726"/>
+      <use href="#tile" y="-4" fill="#ffcf59"/>
+      <path d="M20 11v19m17-19v19M20 21h17M56 21h62" stroke-width="5"/>
+    </g>
+    <path d="M118 130l44 16-21 7-5 20Z" fill="white"/>
+  </g>
+  <path fill="#ffae24" stroke="none" d="M20 67l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/>
+  <path fill="#ef684a" stroke="none" d="M212 85l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/>
+</svg>

@@ -173,6 +173,89 @@ summary::-webkit-details-marker {
 a {
   color: var(--brand);
 }
+.projectDialog {
+  width: min(444px, 100vw - 28px);
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  padding: clamp(18px, 4vw, 26px);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 80px #020c1940;
+  background: var(--panel);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.projectDialog::backdrop {
+  background: rgb(3 11 23 / 65%);
+}
+.projectDialog[open] {
+  display: grid;
+  gap: 12px;
+}
+.projectDialog h3 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 19px;
+  letter-spacing: -0.45px;
+  line-height: 1.3;
+  color: var(--ink);
+  outline: none;
+  margin: 0 0 3px;
+}
+.projectDialog h3 svg,
+.projectDialog .backupLink,
+.fileSummary span {
+  color: var(--brand);
+}
+.fileSummary {
+  display: grid;
+  gap: 2px;
+  background: var(--tint);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.fileSummary strong {
+  font-size: 17px;
+  color: var(--ink);
+}
+.fileSummary span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.fileWarning {
+  color: var(--danger);
+}
+.projectDialog .backupLink {
+  justify-self: start;
+  margin: -6px;
+  padding: 6px;
+  min-height: 40px;
+}
+.fileButtons {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+.fileButtons button {
+  min-height: 44px;
+  padding-inline: 12px;
+}
+.fileButtons.leaving {
+  flex-direction: column;
+}
+@media (max-width: 460px) {
+  .fileButtons:not(.leaving) {
+    flex-direction: column-reverse;
+  }
+}
 /* A usable fallback even when the main script stalls or cannot be downloaded. */
 .opening {
   min-height: 100dvh;
@@ -219,6 +302,24 @@ header {
   border-right: 1px solid var(--edge);
   padding-right: 20px;
   height: 34px;
+}
+.brand > svg {
+  color: var(--ink2);
+  flex: none;
+}
+@media (min-width: 1050px) {
+  .brand > svg {
+    width: 30px;
+    height: 30px;
+    padding: 5px;
+    border-radius: 9px;
+    background: var(--tint);
+    border: 1px solid var(--line);
+    margin-right: 6px;
+  }
+}
+.brand:hover > svg {
+  color: var(--brand);
 }
 .brand img {
   width: 41px;
@@ -422,9 +523,6 @@ h2 > svg,
 .focus.expanded article {
   position: fixed;
   inset: 0;
-}
-.focus .stack {
-  max-width: 850px;
 }
 /* Blocks share the same category colours throughout the editor */
 .Layout,
@@ -998,6 +1096,7 @@ section h2 {
   padding: 7px 11px;
 }
 .canvas {
+  isolation: isolate;
   flex: 1;
   overflow: auto;
   background:
@@ -1006,10 +1105,10 @@ section h2 {
   overscroll-behavior: contain;
 }
 .stack {
-  --leaf-bar: 56px;
-  --row-bar: 54px;
+  --leaf-bar: 50px;
+  --row-bar: 49px;
   --indent-bottom: 14px;
-  --slot-height: 17px;
+  --slot-height: 14px;
   /* Windowed rows include the following slot. Containers add an inside
      border, 5px vertical padding, bottom margin and the first slot. */
   --leaf-size: calc(var(--leaf-bar) + 2px + var(--slot-height));
@@ -1017,17 +1116,58 @@ section h2 {
     var(--row-bar) + 9px + var(--indent-bottom) + 2 * var(--slot-height)
   );
   --empty-size: calc(var(--row-size) - var(--slot-height) + 76px);
-  width: 89%;
-  min-width: 340px;
-  max-width: 700px;
-  margin: clamp(30px, 6vh, 78px) auto;
+
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+  --inset: clamp(16px, 4cqw, 36px);
 }
+.assembly {
+  position: absolute;
+  left: var(--inset);
+  top: clamp(24px, 4vh, 50px);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--inset));
+  padding-bottom: 48px;
+  pointer-events: none;
+}
+.assembly > .block {
+  pointer-events: auto;
+}
+.assembly.loose {
+  z-index: 1;
+}
+.assembly:has(.selected) {
+  z-index: 2;
+}
+.assembly.loose > .block {
+  box-shadow:
+    0 3px var(--depth),
+    0 10px 20px #020f2229;
+}
+.stack:has(.loose)::after,
+.canvas.dragging > .stack::after {
+  position: absolute;
+  content: "";
+  top: 0;
+  left: 0;
+  width: 145%;
+  height: 142%;
+  pointer-events: none;
+}
+
 .block {
+  --bar-start: 12px;
+  --bar-gap: 11px;
+  --grip-size: 16px;
+  --glyph-size: 29px;
   position: relative;
   border: 1px solid var(--edge-color);
   border-radius: 12px;
   background: var(--wash);
-  min-width: 178px;
+  width: max-content;
+  max-width: 100%;
+  min-width: 158px;
   box-shadow:
     inset 0 1px #ffffff4f,
     0 3px var(--depth),
@@ -1040,12 +1180,13 @@ section h2 {
   color: var(--ink);
   width: 100%;
   justify-content: start;
-  padding: 0 15px 0 12px;
-  gap: 11px;
+  padding: 0 15px 0 var(--bar-start);
+  gap: var(--bar-gap);
   border-radius: 11px;
   height: var(--leaf-bar);
 }
 .bar > svg {
+  width: var(--grip-size);
   color: var(--accent);
   opacity: 0.66;
 }
@@ -1076,8 +1217,8 @@ section h2 {
   flex: none;
   place-items: center;
   border-radius: 7px;
-  width: 29px;
-  height: 29px;
+  width: var(--glyph-size);
+  height: var(--glyph-size);
   box-shadow:
     0 2px color-mix(in srgb, var(--paint), black 23%),
     inset 0 1px #fff4;
@@ -1096,6 +1237,7 @@ section h2 {
   font-weight: 690;
 }
 .summary {
+  max-width: clamp(148px, min(56cqw, 100cqw - 242px), 60ch);
   flex: 0 1 auto;
   white-space: nowrap;
   overflow: hidden;
@@ -1111,6 +1253,7 @@ section h2 {
   border-radius: 7px;
 }
 .bar small {
+  white-space: nowrap;
   margin-left: auto;
   flex: none;
   background: color-mix(in srgb, var(--paint) 16%, transparent);
@@ -1124,17 +1267,43 @@ section h2 {
 .block:has(> .inside) > .bar {
   height: var(--row-bar);
 }
+/* A nested group can be narrow even on a large screen. Keep the block
+   name legible and put its count below it when the row runs out of room. */
+.bar:has(> small) {
+  container: group-bar / inline-size;
+  contain-intrinsic-inline-size: 244px;
+}
+@container group-bar (max-width: 212px) {
+  .bar .summary {
+    display: none;
+  }
+  .bar strong {
+    flex-shrink: 1;
+  }
+}
+@container group-bar (max-width: 174px) {
+  .bar strong {
+    margin-bottom: 15px;
+  }
+  .bar small {
+    position: absolute;
+    left: calc(
+      var(--bar-start) + var(--grip-size) + var(--glyph-size) + 2 *
+        var(--bar-gap)
+    );
+    top: 50%;
+    padding: 0;
+    background: transparent;
+  }
+}
 .block:has(> .inside) > .bar .summary {
-  padding: 0 3px;
+  min-width: 0;
+  padding: 0;
   background: none;
   color: var(--accent);
   border: 0;
 }
-.stack > .block > .bar {
-  cursor: pointer;
-  padding-left: 17px;
-}
-.stack > .block {
+.pageStack > .block {
   border-radius: 15px;
   box-shadow:
     inset 0 1px #fff3,
@@ -1142,11 +1311,37 @@ section h2 {
     0 9px 18px #1d36640b;
 }
 .inside {
-  margin: 0 13px var(--indent-bottom);
-  padding: 1px 15px 4px;
+  margin: 0 0 var(--indent-bottom) 15px;
+  padding: 1px 12px 4px;
   border-radius: 9px;
   background: color-mix(in srgb, var(--panel) 79%, transparent);
   border: 1px solid color-mix(in srgb, var(--edge-color) 76%, transparent);
+}
+
+/* A matching socket and tab indicate where the next block snaps. */
+.block:not(.pageStack > .block)::after,
+.block:not(.pageStack > .block) > .bar::before {
+  pointer-events: none;
+  content: "";
+  position: absolute;
+  /* Keep both halves centred on the icon as grip and spacing change. */
+  left: calc(
+    var(--bar-start) + var(--grip-size) + var(--bar-gap) + var(--glyph-size) / 2
+  );
+  transform: translateX(-50%);
+  width: var(--glyph-size);
+  height: 6px;
+  clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
+}
+.block:not(.pageStack > .block) > .bar::before {
+  top: -1px;
+  background: var(--edge-color);
+  box-shadow: inset 0 4px var(--canvas);
+}
+.block:not(.pageStack > .block)::after {
+  bottom: -6px;
+  background: var(--wash);
+  box-shadow: inset 0 -3px var(--depth);
 }
 .gap {
   display: grid;
@@ -1173,10 +1368,10 @@ section h2 {
   outline: 2px solid var(--ring) !important;
   outline-offset: 1px;
 }
-.gap.valid {
+.gap.valid:not(.empty) {
   outline: 0 !important;
 }
-.valid .snapLine {
+.gap.valid > .snapLine {
   height: 4px;
   width: 100%;
   background: var(--ring);
@@ -1187,7 +1382,9 @@ section h2 {
   outline-color: var(--danger) !important;
   background: color-mix(in srgb, var(--danger) 12%, var(--panel));
 }
-.canvas.dragging {
+
+.canvas.dragging,
+.canvas.dragging * {
   cursor: grabbing;
   user-select: none;
 }
@@ -1197,10 +1394,85 @@ section h2 {
   left: 0;
   top: 0;
   z-index: 31;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  transform-origin: top left;
   will-change: transform;
+  filter: drop-shadow(0 10px 10px #03122140);
 }
-.bar.holding {
-  opacity: 0.4;
+.ghost.held.snapping {
+  opacity: 0.7;
+}
+.ghost.held * {
+  pointer-events: none;
+}
+.ghost.held > .block {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.ghost.held .bar {
+  text-align: left;
+}
+.inventoryLift {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  padding: 7px 15px;
+}
+.block.holding,
+.tile.holding {
+  opacity: 0.32;
+}
+.returnBlock {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  height: calc(var(--leaf-bar) + 2px);
+  padding: 0 14px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--wash) 55%, transparent);
+  border: 1.5px dashed var(--edge-color);
+  font-size: 13px;
+  gap: 8px;
+  white-space: nowrap;
+}
+.returnBlock strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.returnBlock:hover {
+  border-color: var(--accent);
+  background: var(--wash);
+}
+.tidy {
+  position: absolute;
+  z-index: 1;
+  right: 12px;
+  bottom: 62px;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--brand);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 10px;
+  box-shadow: var(--float);
+}
+.canvas.dragging + .tidy {
+  visibility: hidden;
+}
+.canvas ~ #hint {
+  z-index: 1;
+  max-width: calc(100% - 28px);
+  text-align: center;
+}
+.canvas.hintAbove ~ #hint {
+  top: calc(var(--heading) + 10px);
+  bottom: auto;
 }
 .ghost {
   padding: 12px 16px;
@@ -1664,14 +1936,13 @@ input[type="color"]::-webkit-color-swatch {
   }
   .stack {
     --indent-bottom: 12px;
-    width: 92%;
   }
   .inside {
     padding-inline: 12px;
-    margin-inline: 11px;
+    margin-left: 11px;
   }
-  .bar {
-    gap: 9px;
+  .block {
+    --bar-gap: 9px;
   }
   .devices button {
     padding: 5px;
@@ -1703,7 +1974,6 @@ input[type="color"]::-webkit-color-swatch {
     --heading: 53px;
   }
   .stack {
-    margin-top: 30px;
     --leaf-bar: 48px;
     --row-bar: 48px;
     --slot-height: 15px;
@@ -1734,15 +2004,17 @@ input[type="color"]::-webkit-color-swatch {
   }
   .stack {
     --indent-bottom: 10px;
-    min-width: 310px;
   }
   .stack .inside {
     padding-inline: 9px;
-    margin-inline: 8px;
+    margin-inline: 9px 0;
+  }
+  .block {
+    --bar-start: 9px;
+    --bar-gap: 7px;
   }
   .bar {
-    padding: 0 9px;
-    gap: 7px;
+    padding-right: var(--bar-start);
   }
   .bar strong {
     font-size: 13px;
@@ -1834,9 +2106,6 @@ input[type="color"]::-webkit-color-swatch {
   }
   .shell[data-pane="blocks"] .drawerToggle {
     background: var(--soft);
-  }
-  .shell[data-pane="blocks"] .stack {
-    width: 90%;
   }
   .menuItems {
     left: -66px;
@@ -2018,6 +2287,7 @@ input[type="color"]::-webkit-color-swatch {
     padding: 0 8px;
   }
   .brand {
+    height: 44px;
     padding: 0;
     border: 0;
   }
@@ -2218,26 +2488,22 @@ input[type="color"]::-webkit-color-swatch {
     color: var(--brand);
     font-weight: 650;
   }
-  .glyph {
-    width: 24px;
-    height: 24px;
+  .block {
+    --glyph-size: 24px;
+    --bar-start: 7px;
   }
   .stack {
     --leaf-bar: 48px;
     --indent-bottom: 8px;
-    min-width: min(290px, 94%);
-    width: 94%;
-    margin: 22px auto;
+    --inset: 12px;
   }
   .stack .inside {
-    margin-inline: 5px;
+    margin-inline: 7px 0;
     padding-inline: 7px;
-  }
-  .stack .bar {
-    padding: 0 7px;
   }
   .summary {
     min-width: 20px;
+    max-width: clamp(132px, 45cqw, 36ch);
   }
   .actions > button,
   .actions .menu summary,
@@ -2282,11 +2548,9 @@ input[type="color"]::-webkit-color-swatch {
   .project input {
     padding-inline: 2px;
   }
-  .bar {
-    gap: 6px;
-  }
-  .stack .bar > svg {
-    width: 12px;
+  .block {
+    --bar-gap: 6px;
+    --grip-size: 12px;
   }
   .devices button {
     padding: 5px;
@@ -2302,6 +2566,9 @@ input[type="color"]::-webkit-color-swatch {
   }
   .history button {
     padding: 4px;
+  }
+  .brand > svg {
+    width: 12px;
   }
   .brand img {
     width: 29px;
