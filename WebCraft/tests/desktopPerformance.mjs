@@ -1,3 +1,4 @@
+import { editorUrl } from "./editorUrl.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
@@ -13,7 +14,7 @@ const server = process.env.EDITOR_URL
       preview: { host: "127.0.0.1", port: 5467, strictPort: true },
       build: { outDir: process.env.PERF_BUILD || "dist" },
     });
-const url = process.env.EDITOR_URL || server.resolvedUrls.local[0];
+const url = editorUrl(process.env.EDITOR_URL || server.resolvedUrls.local[0]);
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || "chrome",
 });

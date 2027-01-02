@@ -1,16 +1,20 @@
+import { chooseProject } from "./projectPicker.mjs";
+import { editorUrl } from "./editorUrl.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 import { key } from "../src/editor/model.js";
-import { parseProject } from "../src/codegen/files.js";
+import { parseProject, snapshot } from "../src/codegen/files.js";
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || "msedge",
   headless: true,
 });
 const errors = [];
 try {
-  const url = process.env.EDITOR_URL || pathToFileURL("offline.html").href;
+  const url = editorUrl(
+    process.env.EDITOR_URL || pathToFileURL("offline.html").href,
+  );
   const open = async (options = {}, init) => {
     const page = await browser.newPage(options);
     page.setDefaultTimeout(15000);
@@ -56,16 +60,14 @@ try {
     ["empty.zip", "bad"],
     ["invalid.json", JSON.stringify({ version: 999 })],
   ]) {
-    const alert = p.waitForEvent("dialog").then(async (d) => {
-      assert.equal(d.type(), "alert");
-      await d.accept();
-    });
-    await p.locator("#file").setInputFiles({
+    await chooseProject(p, {
       name,
       mimeType: "application/octet-stream",
       buffer: Buffer.from(data),
     });
-    await alert;
+    await p.locator(".projectDialog [role=alert]").waitFor();
+    assert.equal(await button("Open project").count(), 0);
+    await button("Cancel").click();
     await button("Export ZIP").waitFor();
     assert.equal(
       await p.evaluate((k) => localStorage.getItem(k), key),
@@ -73,6 +75,35 @@ try {
     );
     assert.equal(await field.inputValue(), value);
   }
+  const other = {
+    name: "next.webcraft.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(snapshot({ ...before, name: "Another site" })),
+  };
+  await chooseProject(p, other);
+  await button("Open project").waitFor();
+  await p.keyboard.press("Delete");
+  await p.keyboard.press("Escape");
+  await p.locator(".projectDialog").waitFor({ state: "detached" });
+  assert.equal(await p.evaluate((k) => localStorage.getItem(k), key), original);
+  await chooseProject(p, other);
+  await p.locator(".fileSummary").getByText("Another site").waitFor();
+  const [backup] = await Promise.all([
+    p.waitForEvent("download"),
+    button("Download current project").click(),
+  ]);
+  assert.deepEqual(
+    parseProject(JSON.parse(await readFile(await backup.path(), "utf8"))),
+    before,
+  );
+  await button("Open project").click();
+  assert.equal(await p.locator("#name").inputValue(), "Another site");
+  await button("Undo").click();
+  assert.deepEqual(await jsonDownload(p), before);
+  await p.locator("#slot-title>.bar").click();
+  console.log(
+    "Cancelling a valid import, downloading the previous draft and undoing a replacement passed",
+  );
   await p.keyboard.press("Control+d");
   assert.equal(await p.locator(".block").count(), 6);
   await p.keyboard.press("Control+z");
@@ -137,6 +168,17 @@ try {
     (await jsonDownload(noStorage)).nodes.title.props.text,
     "Rescue",
   );
+  await noStorage.locator(".brand").click();
+  await noStorage.locator(".fileWarning").waitFor();
+  const [rescue] = await Promise.all([
+    noStorage.waitForEvent("download"),
+    noStorage.getByRole("button", { name: "Download & go home" }).click(),
+  ]);
+  await noStorage.locator(".hero").waitFor();
+  const restoredDraft = parseProject(
+    JSON.parse(await readFile(await rescue.path(), "utf8")),
+  );
+  assert.equal(restoredDraft.nodes.title.props.text, "Rescue");
   await noStorage.close();
   console.log(
     "Unavailable storage shows Unsaved and still downloads the edited project",

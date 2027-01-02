@@ -11,6 +11,7 @@ import {
   parseProject,
   archive,
   readFile,
+  inspectProjectFile,
 } from "../src/codegen/files.js";
 import { blocks } from "../src/blocks/blocks.js";
 
@@ -58,6 +59,48 @@ test("bad JSON, incorrectly packaged ZIPs and oversized files are rejected", asy
   assert.deepEqual(await readFile(await file()), initial());
   zip.file("webcraft.json", data);
   await assert.rejects(readFile(await file()), /one webcraft/);
+});
+
+test("compatibility checks use editable content and report the original format", async () => {
+  const data = snapshot(initial());
+  const valid = (text, name = "project.webcraft.json") =>
+    inspectProjectFile(new File([text], name));
+  await assert.rejects(valid(data, "valid.txt"), /WebCraft/);
+  await assert.rejects(valid('{"name":"package"}'), /No WebCraft/);
+  await assert.rejects(valid('{"version":3}'), /Unsupported/);
+  await assert.rejects(valid('{"version":2,"pages":[]}'));
+  const project = JSON.parse(data);
+  const v1 = {
+    version: 1,
+    name: project.name,
+    pages: [{ id: "home", root: project.pages[0].root }],
+  };
+  assert.deepEqual(await valid(JSON.stringify(v1), "legacy.JSON"), {
+    version: 1,
+    zip: false,
+    project: initial(),
+  });
+  const zip = new JSZip();
+  zip.file("webcraft.json", data);
+  zip.file("src/App.jsx", "unrelated edits");
+  const archive = () =>
+    zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+  assert.deepEqual(await valid(await archive(), "site.webcraft.zip"), {
+    version: 2,
+    zip: true,
+    project: initial(),
+  });
+  zip.file("webcraft.json", data + " ".repeat(16_000_000));
+  await assert.rejects(valid(await archive(), "large.zip"), /16 MB/);
+});
+
+test("formatting a large editable project never pushes it over the import limit", () => {
+  const p = initial();
+  const text = p.nodes.copy.props;
+  text.text = "";
+  const base = JSON.stringify(JSON.parse(snapshot(p)));
+  text.text = "x".repeat(16_000_000 - Buffer.byteLength(base));
+  assert.equal(Buffer.byteLength(snapshot(p)), 16_000_000);
 });
 
 test("multilingual text, emoji and line breaks survive large ZIP entries", async () => {

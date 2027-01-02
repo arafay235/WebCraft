@@ -1,3 +1,5 @@
+import { openProject } from "./projectPicker.mjs";
+import { editorUrl } from "./editorUrl.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { readFile } from "node:fs/promises";
@@ -12,7 +14,9 @@ const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || "msedge",
   headless: true,
 });
-const url = process.env.EDITOR_URL || pathToFileURL("offline.html").href;
+const url = editorUrl(
+  process.env.EDITOR_URL || pathToFileURL("offline.html").href,
+);
 const errors = [];
 const makeContext = async () => {
   const ctx = await browser.newContext({
@@ -131,7 +135,7 @@ try {
   change(site, { type: "addPage", name: "Second" });
   change(site, { type: "switchPage", id: "home" });
   const editor = await open(await makeContext());
-  await editor.locator("#file").setInputFiles({
+  await openProject(editor, {
     name: "demo.json",
     mimeType: "application/json",
     buffer: Buffer.from(snapshot(site)),

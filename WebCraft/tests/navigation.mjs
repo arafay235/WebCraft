@@ -1,3 +1,5 @@
+import { openProject } from "./projectPicker.mjs";
+import { editorUrl } from "./editorUrl.mjs";
 import { chromium } from "playwright-core";
 import { pathToFileURL } from "node:url";
 import { readFile, writeFile } from "node:fs/promises";
@@ -18,7 +20,7 @@ try {
     d.dismiss();
   });
   await editor.goto(
-    process.env.EDITOR_URL || pathToFileURL("offline.html").href,
+    editorUrl(process.env.EDITOR_URL || pathToFileURL("offline.html").href),
   );
   const frame = editor.frameLocator("iframe");
   const click = (name) =>
@@ -132,7 +134,7 @@ try {
   await frame.getByRole("heading", { name: "About" }).waitFor();
   await click("Redo");
   await nav(frame).waitFor({ state: "detached" });
-  await editor.locator("#file").setInputFiles({
+  await openProject(editor, {
     name: "site.zip",
     mimeType: "application/zip",
     buffer: bytes,

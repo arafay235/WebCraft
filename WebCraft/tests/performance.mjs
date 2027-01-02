@@ -1,3 +1,4 @@
+import { editorUrl } from "./editorUrl.mjs";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 import { readFile } from "node:fs/promises";
@@ -34,7 +35,9 @@ async function open(site) {
       },
       { site, key },
     );
-  await p.goto(process.env.EDITOR_URL || server.resolvedUrls.local[0]);
+  await p.goto(
+    editorUrl(process.env.EDITOR_URL || server.resolvedUrls.local[0]),
+  );
   await p.frameLocator("iframe").locator("main").waitFor();
   await p.evaluate(() =>
     Promise.all(
@@ -70,9 +73,12 @@ async function mobileLoad() {
     });
     observer.observe(document, { childList: true, subtree: true });
   });
-  await p.goto(process.env.EDITOR_URL || server.resolvedUrls.local[0], {
-    timeout: 60000,
-  });
+  await p.goto(
+    editorUrl(process.env.EDITOR_URL || server.resolvedUrls.local[0]),
+    {
+      timeout: 60000,
+    },
+  );
   await p.locator("#slot-title > .bar").waitFor();
   await p.evaluate(() => document.fonts.ready);
   await p.waitForFunction(

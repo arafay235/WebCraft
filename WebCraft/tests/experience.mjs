@@ -1,3 +1,4 @@
+import { editorUrl } from "./editorUrl.mjs";
 import { chromium, devices, webkit } from "playwright-core";
 import { preview } from "vite";
 import { readFile } from "node:fs/promises";
@@ -13,7 +14,7 @@ const server = process.env.EDITOR_URL
       configFile: false,
       preview: { host: "127.0.0.1", port: 5401, strictPort: true },
     });
-const url = process.env.EDITOR_URL || server.resolvedUrls.local[0];
+const url = editorUrl(process.env.EDITOR_URL || server.resolvedUrls.local[0]);
 // Match Chromium's device scale to the emulated display. Changing just the
 // page scale leaves out-of-process frames at the machine's original scale.
 const useWebKit = process.argv.includes("--webkit");
@@ -516,7 +517,7 @@ async function keyboard() {
 }
 async function failedStartup() {
   const page = await browser.newPage(phone);
-  const app = "**/assets/index-*.js";
+  const app = "**/assets/editor-*.js";
   await page.route(app, (route) => route.abort());
   await page.goto(url, { timeout: 60000 });
   const reload = page.getByRole("link", { name: "Reload editor" });

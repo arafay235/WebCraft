@@ -1,3 +1,5 @@
+import { openProject } from "./projectPicker.mjs";
+import { editorUrl } from "./editorUrl.mjs";
 import { chromium } from "playwright-core";
 import { serveExport } from "./exportFixture.mjs";
 import JSZip from "jszip";
@@ -18,7 +20,9 @@ try {
     errors.push(d.message());
     d.dismiss();
   });
-  await p.goto(process.env.EDITOR_URL || pathToFileURL("offline.html").href);
+  await p.goto(
+    editorUrl(process.env.EDITOR_URL || pathToFileURL("offline.html").href),
+  );
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   // Begin without any example content.
   await click("Outline");
@@ -28,7 +32,7 @@ try {
   await click("Delete block");
   assert.equal(await p.locator(".line").count(), 1);
   await p.locator(".project .menu summary").click();
-  await click("Night theme");
+  await click("Day theme");
   await p.locator(".project .menu summary").click();
   await click("Enable sounds");
   await click("Quests");
@@ -123,9 +127,9 @@ try {
   await p.reload();
   await draft.waitFor();
   await p.locator(".project .menu summary").click();
-  await p.getByLabel("Day theme").waitFor();
+  await p.getByLabel("Night theme").waitFor();
   await click("Mute sounds");
-  await p.locator("#file").setInputFiles({
+  await openProject(p, {
     name: "counter.zip",
     mimeType: "application/zip",
     buffer: bytes,

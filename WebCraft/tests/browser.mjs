@@ -1,3 +1,5 @@
+import { openProject } from "./projectPicker.mjs";
+import { editorUrl } from "./editorUrl.mjs";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 import { pathToFileURL } from "node:url";
@@ -10,8 +12,11 @@ const server = process.env.EDITOR_URL
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 try {
   for (const url of process.env.EDITOR_URL
-    ? [process.env.EDITOR_URL]
-    : ["http://127.0.0.1:5290", pathToFileURL("offline.html").href]) {
+    ? [editorUrl(process.env.EDITOR_URL)]
+    : [
+        editorUrl("http://127.0.0.1:5290"),
+        pathToFileURL("offline.html").href,
+      ]) {
     const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     p.setDefaultTimeout(15000);
     p.setDefaultNavigationTimeout(60000);
@@ -108,7 +113,7 @@ try {
       p.getByText("Export ZIP").click(),
     ]);
     await p.getByLabel("Delete block").click();
-    await p.locator("#file").setInputFiles({
+    await openProject(p, {
       name: "demo.zip",
       mimeType: "application/zip",
       buffer: (await import("node:fs")).readFileSync(await file.path()),
@@ -169,9 +174,8 @@ try {
     }
     await click("Fit to panel");
     await p.keyboard.press("Control+k");
-    assert.ok(
-      await p.locator(".search").evaluate((e) => document.activeElement === e),
-    );
+    // The editor focuses search on the frame after opening Inventory.
+    await p.locator(".search:focus").waitFor({ timeout: 3000 });
 
     await click("Focus mode");
     assert.equal(await p.locator("aside").isVisible(), false);

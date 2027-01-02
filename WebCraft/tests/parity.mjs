@@ -1,3 +1,5 @@
+import { openProject } from "./projectPicker.mjs";
+import { editorUrl } from "./editorUrl.mjs";
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -122,11 +124,11 @@ try {
     editor.getByRole("button", { name, exact: true }).click();
   const exampleProject = example();
   await editor.goto(
-    process.env.EDITOR_URL || pathToFileURL("offline.html").href,
+    editorUrl(process.env.EDITOR_URL || pathToFileURL("offline.html").href),
   );
   await frame.locator("[data-id=title]").waitFor();
   const load = (buffer) =>
-    editor.locator("#file").setInputFiles({
+    openProject(editor, {
       name: "example.json",
       mimeType: "application/json",
       buffer: Buffer.from(buffer),
