@@ -1112,3 +1112,46 @@ fieldset input:focus-visible + span {
   fill: var(--paint);
   opacity: 0.85;
 }
+
+/* Living board: blocks drift, follow the pointer and settle in on load. */
+@media (prefers-reduced-motion: no-preference) {
+  .piece {
+    translate: calc(var(--px, 0) * var(--depth, 10) * 1px)
+      calc(var(--py, 0) * var(--depth, 10) * 1px);
+    animation:
+      settle 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) backwards,
+      bob 5.5s ease-in-out 0.7s infinite;
+    animation-delay: var(--delay, 0s), calc(var(--delay, 0s) + 0.7s);
+  }
+  .piece:hover,
+  .piece:focus-visible {
+    animation-play-state: running, paused;
+  }
+  .heading { --delay: 0.05s; --depth: 14; }
+  .image { --delay: 0.15s; --depth: -12; }
+  .colour { --delay: 0.25s; --depth: 18; }
+  .button { --delay: 0.35s; --depth: -16; }
+  .hero > * {
+    animation: rise 0.6s ease-out backwards;
+  }
+  .hero > :nth-child(2) { animation-delay: 0.08s; }
+  .hero > :nth-child(3) { animation-delay: 0.16s; }
+  .hero > :nth-child(4) { animation-delay: 0.24s; }
+}
+@keyframes bob {
+  50% {
+    margin-top: -0.35em;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    margin-top: -3em;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}

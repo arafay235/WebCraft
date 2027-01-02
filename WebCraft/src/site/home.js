@@ -102,3 +102,19 @@ for (const link of document.querySelectorAll(
 }
 addEventListener("hashchange", showPanel);
 showPanel();
+
+// Blocks lean gently toward the pointer.
+if (
+  matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)")
+    .matches
+) {
+  const board = document.querySelector(".board");
+  let frame = 0;
+  addEventListener("pointermove", (e) => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      board.style.setProperty("--px", (e.clientX / innerWidth - 0.5).toFixed(3));
+      board.style.setProperty("--py", (e.clientY / innerHeight - 0.5).toFixed(3));
+    });
+  });
+}
