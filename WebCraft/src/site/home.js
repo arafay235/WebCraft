@@ -113,8 +113,52 @@ if (
   addEventListener("pointermove", (e) => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
-      board.style.setProperty("--px", (e.clientX / innerWidth - 0.5).toFixed(3));
-      board.style.setProperty("--py", (e.clientY / innerHeight - 0.5).toFixed(3));
+      board.style.setProperty(
+        "--px",
+        (e.clientX / innerWidth - 0.5).toFixed(3),
+      );
+      board.style.setProperty(
+        "--py",
+        (e.clientY / innerHeight - 0.5).toFixed(3),
+      );
     });
   });
+}
+
+// Scroll story: the demo page assembles as steps are chosen or scrolled into view.
+{
+  const story = one(".story");
+  const win = story.querySelector(".window");
+  const tabs = [...story.querySelectorAll("[data-step]")].filter(
+    (el) => el.tagName === "BUTTON",
+  );
+  const out = story.querySelector("code");
+  const snippets = [
+    "<h1>Hello, world</h1>",
+    '<img src="shapes.svg" alt="Bright shapes" />',
+    "<h1 style={{ color: accent }}>…</h1>",
+    "<button style={{ background: accent }}>\n  Get started\n</button>",
+  ];
+  const show = (n) => {
+    win.dataset.step = n;
+    for (const tab of tabs)
+      tab.setAttribute("aria-selected", tab.dataset.step === String(n));
+    out.textContent = snippets.slice(0, n).join("\n\n");
+  };
+  for (const tab of tabs)
+    tab.addEventListener("click", () => show(+tab.dataset.step));
+  show(1);
+  let timer = 0;
+  const auto = () => {
+    clearInterval(timer);
+    timer = setInterval(() => show((+win.dataset.step % 4) + 1), 2600);
+  };
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    new IntersectionObserver(
+      ([e]) => (e.isIntersecting ? auto() : clearInterval(timer)),
+      {
+        threshold: 0.5,
+      },
+    ).observe(story);
+  story.addEventListener("click", () => clearInterval(timer));
 }

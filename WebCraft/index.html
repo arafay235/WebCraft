@@ -355,6 +355,27 @@
         <i></i><i></i><i></i><i></i>
       </div>
     </main>
+    <section class="story" id="story" aria-labelledby="story-title">
+      <h2 id="story-title">Watch a page assemble itself</h2>
+      <p class="lede">Four blocks, one page, real React underneath. Scroll on or press a step.</p>
+      <div class="stage">
+        <ol class="steps" role="tablist" aria-label="Build steps">
+          <li><button type="button" role="tab" data-step="1" aria-selected="true"><b>1</b> Drop a heading</button></li>
+          <li><button type="button" role="tab" data-step="2" aria-selected="false"><b>2</b> Add an image</button></li>
+          <li><button type="button" role="tab" data-step="3" aria-selected="false"><b>3</b> Pick a colour</button></li>
+          <li><button type="button" role="tab" data-step="4" aria-selected="false"><b>4</b> Add a button</button></li>
+        </ol>
+        <div class="window" data-step="1">
+          <div class="wbar"><i></i><i></i><i></i><span>my-site / Home</span></div>
+          <div class="canvas" aria-hidden="true">
+            <h3 class="s-heading">Hello, world</h3>
+            <div class="s-image"></div>
+            <a class="s-button">Get started</a>
+          </div>
+          <pre class="s-code" aria-label="Generated React code"><code></code></pre>
+        </div>
+      </div>
+    </section>
     <a class="credit" href="https://github.com/arafay235/WebCraft"
       >Made by Abdul Rafay
       <svg
