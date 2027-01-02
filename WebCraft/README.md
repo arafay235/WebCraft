@@ -2,6 +2,14 @@
 
 Build a website visually and export a standalone Vite + React app. Keep WebCraft and WebCraft-tools side by side.
 
+## Home, user guide and editor
+
+Start the local server with `npm run dev`. The root opens a one-screen landing page. Choose **Try demo** to experiment without changing your saved project, or pick any of the four coloured blocks to open its guide entry. Bookmark `editor.html` to go straight to the builder, or open `guide.html` for searchable instructions and all 30 blocks. From the editor, the WebCraft logo opens the home page and **Project menu → User guide** opens the guide in another tab.
+
+For a local file preview without a server, double-click `index.html` or `guide.html`. Their editor links use `offline.html`. Keep the adjacent resource and source folders intact. A browser may keep separate saves for local files, the development server and the published site. Download project JSON to transfer your project.
+
+After changing the site scripts or editor, run `npm run offline` to refresh the offline bundles. Run `npm run build` and `npm run test:site` to test the three entry points with Chrome. Use `node tests/site.mjs --webkit` with the matching Playwright WebKit installation for a second browser engine.
+
 ## Start on Windows
 
 - Open offline.html directly or run Open-offline.bat. Keep the resources folder and src/editor/style.css in place. This build includes the editor libraries. External media still needs a connection.
@@ -10,7 +18,9 @@ Build a website visually and export a standalone Vite + React app. Keep WebCraft
 
 ## Find your way around
 
-Inventory and Outline share the left panel. Open a category to see its blocks. The arrow next to the project name opens the project menu for file operations, sound and theme. New installations start in day mode. Your saved theme takes precedence.
+Inventory and Outline share the left panel. Open a category to see its blocks. The arrow next to the project name opens the project menu for file operations, sound and theme. WebCraft starts in night mode. The home page, guide and editor share your saved theme on the same site.
+
+Blocks size themselves to their content. Drag a block or a group onto the dotted workbench to move it freely while keeping its place on the site. Use **Snap back** to return one group or **Tidy up** to restore the current page. Drag the Page header to move its stack. This tab remembers the arrangement for each page across reloads. To change the actual site, drop into a highlighted gap or a compatible container.
 
 Use Focus mode beside the zoom controls to hide both side panels. Escape returns to the regular layout. The Tinker panel can also collapse independently. Hover over a block or preview element to find its counterpart. Double-click a workbench block to focus its first editable field. Zoom controls sit in the Workbench toolbar. With the keyboard, use Enter to select or add a block. To move it, press Space, use the arrow keys, then press Space to drop or Escape to cancel.
 
@@ -35,7 +45,7 @@ The code icon in **Build** opens Blueprint.
 
 ## Keeping your work safe
 
-WebCraft saves locally in this browser. To keep an independent copy, choose **Download project JSON** from the project menu. You can import that file or an exported ZIP later.
+WebCraft saves locally in this browser. To keep an independent copy, choose **Download project JSON** from the project menu. Going home from the editor also offers to download an editable `.webcraft.json` backup. Choose **Import project** on the home page or in the project menu to reopen that file or a `.webcraft.zip` export. The editor checks the format and shows the project name, version, pages and block count before you confirm. It reads the ZIP’s `webcraft.json` file, so changes made directly to exported code stay separate.
 
 If a different tab has saved newer content, autosave pauses in this tab. Select the **Unsaved** warning or open the project menu. Download your draft to keep both versions. **Open saved version** loads the browser's copy. **Save this version** asks before replacing it. These actions apply to the whole site.
 
@@ -79,7 +89,7 @@ See [the first-time user test](USABILITY.md) for the remaining human review.
 
 A site can contain up to 3,000 blocks across all pages. On long pages, WebCraft draws the groups around your scroll position. Use Outline or click in World view to jump to a distant block. The live preview displays the current page, and Blueprint and Export ZIP include the whole site. An export uses the version from the moment you started it, so later edits are saved separately.
 
-The original brand PNGs remain in resources alongside full-resolution lossless WebP copies. The header uses smaller high-density copies named brand-mark.webp and brand-name.webp. Keep those files, favicon.png and the font with the offline editor. The production build includes only the display assets.
+The original brand PNGs remain in resources alongside full-resolution lossless WebP copies. The header uses smaller high-density copies named brand-mark-header.webp and brand-name-header.webp. Keep those files, favicon.png and the font with the offline editor. The production build includes only the display assets.
 
 ## Test results
 

@@ -6,6 +6,10 @@ Build multi-page websites with visual blocks. Drag a block onto the workbench, e
 
 ![The WebCraft editor with a block workbench and live preview](WebCraft/screenshots/WebCraft-0.png)
 
+[Landing page](WebCraft/index.html) · [User guide](WebCraft/guide.html) · [Editor](WebCraft/editor.html)
+
+The landing page includes a working demo that leaves the editor’s save untouched. The user guide has a searchable block reference, guided builds and publishing instructions. Use the WebCraft logo in the editor to return home or open the guide from the project menu.
+
 ## Save and share a project
 
 WebCraft saves your work in the current browser. Choose **Download project JSON** to back it up or move it to another device. **Export ZIP** produces a standalone Vite and React project along with an editable copy of your site.

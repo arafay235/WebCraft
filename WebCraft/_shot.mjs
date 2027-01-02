@@ -1,0 +1,14 @@
+import { chromium } from "playwright-core";
+import { existsSync } from "fs";
+const [,, url, out, w="1440", h="900", full="0", theme="night"] = process.argv;
+const candidates = ["C:/Program Files/Google/Chrome/Application/chrome.exe","C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe","C:/Program Files (x86)/Google/Chrome/Application/chrome.exe"];
+const exe = candidates.find(existsSync);
+const b = await chromium.launch({ executablePath: exe });
+const p = await b.newPage({ viewport: { width:+w, height:+h } });
+const errs=[]; p.on("pageerror",e=>errs.push(e.message)); p.on("console",m=>m.type()==="error"&&errs.push(m.text()));
+await p.addInitScript(t=>localStorage.setItem("webcraft.preferences",JSON.stringify({day:t==="day"})),theme);
+await p.goto(url,{waitUntil:"networkidle"});
+await p.waitForTimeout(800);
+await p.screenshot({ path: out, fullPage: full==="1" });
+console.log("errors:",errs);
+await b.close();
